@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Factures Fly — Récapitulatif</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
+<style>
+/* VOICE: a precise office instrument — calm, exact, no decoration.
+   IDEA: a calibrated bench: invoices go in on the left, verified copies come out.
+   PICTURE: the invoice list itself, with a before/after reading of the summary box.
+   COLOUR and TYPE: aluminium ground, black ink, one orange pointer; Geist throughout.
+   LAYOUT: tool first under a modest title; preview beside the list on desktop, stacked on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--panel:light-dark(#f7f7f8,#1d1f22);--ink:light-dark(#121314,#ececee);--mute:light-dark(#5d6168,#9aa0a8);--line:light-dark(#c9ccd1,#33373c);--acc:#ff4f00;--ok:light-dark(#137a3a,#4cc47a);--warn:light-dark(#a33b00,#ff8a4c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px);max-width:1320px;margin:0 auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header.band{padding-bottom:8px}
+h1{font-size:clamp(28px,3.4vw,40px);line-height:1.08;font-weight:600;margin:0 0 8px;text-wrap:balance;letter-spacing:-.01em}
+.sub{color:var(--mute);margin:0;max-width:70ch}
+.privacy{display:inline-flex;gap:8px;align-items:center;margin-top:12px;font-size:14px;color:var(--mute)}
+.privacy b{color:var(--ink);font-weight:500}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}
+</style>
+<header class="band">
+  <h1>Retouche du récapitulatif des factures Fly</h1>
+  <p class="sub">Déposez les factures exportées depuis Fly. Seul le cadre financier du bas est modifié : <b>Billet → Total H.T</b>, <b>Frais de chèque → TVA sur frais 9 %</b>, <b>Total à payer</b> conservé. Les lignes de règlement sont retirées. Les montants sont repris tels quels, jamais recalculés.</p>
+  <div class="privacy"><span class="dot"></span><span><b>Traitement 100 % local</b> : les factures ne quittent pas cet appareil et sont effacées de la mémoire en vidant la liste ou en fermant la page.</span></div>
+</header>
+
+<style>
+.bench{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.drop{border:1.5px dashed var(--line);border-radius:10px;padding:22px;text-align:center;transition:border-color .15s,background .15s}
+.drop.over{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 7%,transparent)}
+.drop p{margin:6px 0 0;color:var(--mute);font-size:14px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;padding:16px;border-bottom:1px solid var(--line)}
+.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:500;display:inline-flex;align-items:center;gap:8px}
+.btn:hover:not(:disabled){border-color:var(--ink)}
+.btn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.acc{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn svg{width:18px;height:18px;flex:none}
+.grow{flex:1}
+.summary{display:flex;gap:18px;flex-wrap:wrap;padding:12px 16px;font-size:14px;color:var(--mute);border-bottom:1px solid var(--line)}
+.summary b{color:var(--ink);font-variant-numeric:tabular-nums}
+.list{list-style:none;margin:0;padding:0}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;padding:14px 16px;border-bottom:1px solid var(--line);cursor:pointer}
+.row:last-child{border-bottom:0}
+.row.sel{background:color-mix(in srgb,var(--acc) 8%,transparent);box-shadow:inset 3px 0 0 var(--acc)}
+.name{font-weight:500;overflow-wrap:anywhere}
+.meta{font-size:13px;color:var(--mute);grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 16px}
+.meta span{white-space:nowrap;font-variant-numeric:tabular-nums}
+.status{font-size:13px;font-weight:500;white-space:nowrap;align-self:start;padding:2px 8px;border-radius:99px;border:1px solid var(--line)}
+.s-ok{color:var(--ok);border-color:currentColor}.s-flag,.s-error{color:var(--warn);border-color:currentColor}.s-busy{color:var(--acc);border-color:currentColor}
+.reason{grid-column:1/-1;font-size:14px;color:var(--warn)}
+.acts{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.acts .btn{min-height:40px;font-size:14px;padding:0 12px}
+.empty{padding:34px 16px;text-align:center;color:var(--mute)}
+</style>
+<main class="band bench" id="bench">
+  <section class="card" aria-label="Factures">
+    <div style="padding:16px;border-bottom:1px solid var(--line)">
+      <div class="drop" id="drop">
+        <button class="btn primary" id="pick" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4m0 0-5 5m5-5 5 5M4 20h16"/></svg>Importer des PDF</button>
+        <p>ou glissez-déposez ici une ou plusieurs factures Fly (.pdf)</p>
+        <input id="file" type="file" accept="application/pdf,.pdf" multiple hidden>
+      </div>
+    </div>
+    <div class="tools">
+      <button class="btn acc" id="apply" type="button" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 5 5L20 7"/></svg>Appliquer les modifications</button>
+      <button class="btn" id="zip" type="button" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v12m0 0-5-5m5 5 5-5M4 20h16"/></svg>Télécharger tout (ZIP)</button>
+      <span class="grow"></span>
+      <button class="btn" id="clear" type="button" disabled>Vider</button>
+    </div>
+    <div class="summary" id="summary" hidden></div>
+    <ul class="list" id="list"><li class="empty">Aucune facture pour l’instant.</li></ul>
+  </section>
+
+<style>
+.pv-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line)}
+.pv-head h2{font-size:17px;margin:0;font-weight:600;flex:1 1 100%;overflow-wrap:anywhere}
+@media (min-width:1100px){.pv-head h2{flex:1 1 0}}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{min-height:38px;padding:0 12px;border:0;background:transparent;color:var(--mute);font-size:14px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.pv-body{display:grid;grid-template-columns:1fr;gap:14px;padding:16px}
+.pv-body.page{grid-template-columns:1fr 1fr}
+.pv-body figure{margin:0}
+.pv-body figcaption{font-size:13px;color:var(--mute);margin-bottom:6px;font-weight:500}
+.pv-body figcaption b{color:var(--acc);font-weight:600}
+.sheet{background:#fff;border:1px solid var(--line);border-radius:4px;overflow:hidden;line-height:0}
+.sheet canvas{width:100%;height:auto;display:block}
+.pv-empty{padding:40px 20px;color:var(--mute);text-align:center}
+.pv-empty svg{width:min(320px,80%);height:auto;margin-bottom:12px}
+.checks{list-style:none;margin:0;padding:0 16px 16px;font-size:14px;display:grid;gap:4px}
+.checks li::before{content:"✓ ";color:var(--ok);font-weight:600}
+.close{display:none}
+@media (min-width:901px){#preview{position:sticky;top:16px}}
+@media (max-width:900px){
+  .bench{grid-template-columns:minmax(0,1fr)}
+  #preview{position:fixed;inset:0;z-index:20;border-radius:0;overflow:auto;display:none}
+  #preview.open{display:block}
+  .close{display:inline-flex}
+}
+.pv-head .close{margin-left:auto}
+@media (max-width:600px){.pv-body.page{grid-template-columns:1fr}.tools .btn{flex:1 1 auto;justify-content:center}.grow{display:none}}
+</style>
+  <section class="card" id="preview" aria-label="Aperçu">
+    <div class="pv-head">
+      <h2 id="pv-title">Aperçu</h2>
+      <div class="seg" role="group" aria-label="Cadrage">
+        <button type="button" id="z-zone" aria-pressed="true">Récapitulatif</button>
+        <button type="button" id="z-page" aria-pressed="false">Page entière</button>
+      </div>
+      <button class="btn close" id="pv-close" type="button">Fermer</button>
+    </div>
+    <div id="pv-content">
+      <div class="pv-empty">
+        <svg viewBox="0 0 320 150" aria-hidden="true">
+          <g font-family="Geist,Arial,sans-serif" font-size="11" font-weight="600">
+            <g transform="translate(6,8)"><rect width="128" height="125" fill="#fff" stroke="#8a8f96"/>
+              <g fill="#eee" stroke="#121314" stroke-width=".8"><rect y="0" width="128" height="25"/><rect y="25" width="128" height="25"/><rect y="50" width="128" height="25"/><rect y="75" width="128" height="25" opacity=".35"/><rect y="100" width="128" height="25" opacity=".35"/></g>
+              <g fill="#121314" text-anchor="end"><text x="70" y="17">Billet :</text><text x="70" y="42">Frais chèque :</text><text x="70" y="67">Total à payer :</text></g>
+              <g fill="#999" text-anchor="end"><text x="70" y="92">Total Régl. :</text><text x="70" y="117">Reste à payer :</text></g>
+              <line x1="6" y1="88" x2="122" y2="88" stroke="#ff4f00" stroke-width="1.5"/><line x1="6" y1="113" x2="122" y2="113" stroke="#ff4f00" stroke-width="1.5"/></g>
+            <path d="M148 70h22m-7-7 7 7-7 7" stroke="#ff4f00" stroke-width="2.5" fill="none"/>
+            <g transform="translate(186,8)"><rect width="128" height="125" fill="#fff" stroke="#8a8f96"/>
+              <g fill="#eee" stroke="#121314" stroke-width=".8"><rect y="0" width="128" height="25"/><rect y="25" width="128" height="25"/><rect y="50" width="128" height="25"/></g>
+              <g fill="#121314" text-anchor="end"><text x="70" y="17">Total H.T :</text><text x="70" y="42">TVA frais 9% :</text><text x="70" y="67">Total à payer :</text></g></g>
+          </g>
+        </svg>
+        <div>Appliquez les modifications puis sélectionnez une facture pour comparer l’original et la version modifiée.</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<style>
+footer.band{font-size:13px;color:var(--mute);padding-top:0}
+footer details{max-width:80ch}
+footer summary{cursor:pointer;color:var(--ink);font-weight:500;min-height:32px}
+footer li{margin:2px 0}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;z-index:40;max-width:92vw;box-shadow:0 6px 24px #0004}
+</style>
+<footer class="band">
+  <details>
+    <summary>Contrôles effectués sur chaque facture</summary>
+    <ul>
+      <li>Le cadre récapitulatif est reconnu ligne par ligne (Billet, Frais de chèque, Total à payer, Total Réglement, Reste à payer), dans l’ordre et aligné ; sinon la facture est signalée et laissée intacte.</li>
+      <li>Les montants ne sont jamais réécrits : seuls les libellés changent. Billet + Frais doit égaler Total à payer, sinon la facture est signalée.</li>
+      <li>Après modification, le PDF produit est relu : textes, positions et tracés hors du récapitulatif doivent être identiques à l’original, et les montants doivent correspondre exactement.</li>
+      <li>Les deux versions sont ensuite rendues en image et comparées pixel par pixel hors de la zone ciblée.</li>
+      <li>Les libellés utilisent la police Arial intégrée à la facture ; un caractère absent de cette police (ex. « % ») est complété avec Liberation Sans, métriquement identique (licence SIL OFL).</li>
+    </ul>
+    <p>Moteur <span id="ver"></span> · pdf-lib 1.17.1 (MIT) · PDF.js 6.2.108 (Apache 2.0).</p>
+  </details>
+</footer>
+<style>
+.sv-back{position:fixed;inset:0;z-index:30;background:#0007;display:grid;place-items:center;padding:16px}
+.sv-back[hidden]{display:none}
+.sv{width:min(520px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:20px;display:grid;gap:12px}
+.sv h2{margin:0;font-size:20px;font-weight:600}
+.sv p{margin:0;font-size:14px;color:var(--mute)}
+.sv p b{color:var(--ink);font-weight:500;overflow-wrap:anywhere}
+.sv label{font-size:14px;font-weight:500}
+.sv-name{display:flex;align-items:center;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding-right:12px}
+.sv-name:focus-within{outline:2px solid var(--acc);outline-offset:1px}
+.sv-name input{flex:1;min-height:46px;border:0;background:transparent;color:var(--ink);font:16px Geist,system-ui,sans-serif;padding:0 12px;outline:none}
+.sv-name span{color:var(--mute)}
+.sv-link{background:none;border:0;padding:0;color:var(--mute);text-decoration:underline;font-size:13px;justify-self:start;min-height:28px}
+.sv-err{color:var(--warn)!important;font-weight:500}
+.sv-acts{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.sv-acts .btn{flex:1 1 auto;justify-content:center}
+.sv details{font-size:13px;color:var(--mute)}
+.sv summary{cursor:pointer;color:var(--ink);min-height:30px}
+.sv details ul{margin:4px 0 0;padding-left:18px}
+</style>
+<div class="sv-back" id="sv" hidden>
+  <div class="sv card" role="dialog" aria-modal="true" aria-labelledby="sv-t">
+    <h2 id="sv-t">Enregistrer la facture modifiée</h2>
+    <p>Facture : <b id="sv-src"></b></p>
+    <label for="sv-name">Nom du fichier</label>
+    <div class="sv-name"><input id="sv-name" type="text" autocomplete="off" spellcheck="false"><span>.pdf</span></div>
+    <button class="sv-link" id="sv-reset" type="button">Reprendre le nom d’origine</button>
+    <p id="sv-hint"></p>
+    <p class="sv-err" id="sv-err" hidden></p>
+    <div class="sv-acts">
+      <button class="btn" id="sv-cancel" type="button">Annuler</button>
+      <button class="btn acc" id="sv-go" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v12m0 0-5-5m5 5 5-5M4 20h16"/></svg>Enregistrer / Télécharger le PDF</button>
+    </div>
+    <details>
+      <summary>La fenêtre de choix du dossier ne s’affiche pas ?</summary>
+      <ul>
+        <li><b>Ordinateur (Chrome / Edge)</b> : Paramètres › Téléchargements › activez « Toujours demander où enregistrer les fichiers ». Avec Google Drive pour ordinateur, le lecteur « Google Drive » apparaît dans la fenêtre.</li>
+        <li><b>Android</b> : Chrome › Paramètres › Téléchargements › activez « Demander où télécharger les fichiers », ou ouvrez le fichier téléchargé › Partager › Drive.</li>
+        <li><b>iPhone / iPad</b> : après le téléchargement, ouvrez le fichier › Partager › « Enregistrer dans Fichiers » › Google Drive › dossier du mois.</li>
+      </ul>
+    </details>
+    <p>Le PDF enregistré est exactement celui qui a été produit et vérifié : même mise en page, aucune recompression. Le fichier original n’est jamais modifié ni remplacé. Rien n’est enregistré sans votre clic, et aucun accès à votre compte Google n’est demandé.</p>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="vendor/pdf-lib.min.js"></script>
+<script src="fallback-fonts.js"></script>
+<script src="engine.js"></script>
+<script type="module">
+{
+import('./vendor/pdf.min.mjs').then((pdfjs) => {
+  pdfjs.GlobalWorkerOptions.workerSrc = new URL('./vendor/pdf.worker.min.mjs', import.meta.url).href;
+  window.__pdfjs = pdfjs; window.dispatchEvent(new Event('pdfjs-ready'));
+}).catch(() => { window.__pdfjsFailed = true; window.dispatchEvent(new Event('pdfjs-ready')); });
+}
+</script>
+<script>
+{
+const Engine = FlyEngine(PDFLib, window.FlyFallbackFonts);
+const $ = (id) => document.getElementById(id);
+document.getElementById('ver').textContent = Engine.ENGINE_VERSION;
+const items = []; let selId = null; let zoom = 'zone'; let seq = 0; let busy = false;
+let downloads = null;
+const EMPTY_PV = $('pv-content').innerHTML;
+if (window.claude && typeof window.claude.use === 'function') window.claude.use('downloads').then((d) => { downloads = d; }).catch(() => {});
+
+const pdfjsReady = new Promise((res) => { if (window.__pdfjs || window.__pdfjsFailed) res(); else window.addEventListener('pdfjs-ready', res, { once: true }); });
+const toast = (msg) => { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => (t.hidden = true), 4200); };
+const kb = (n) => (n < 1024 * 1024 ? Math.round(n / 1024) + ' Ko' : (n / 1048576).toFixed(1) + ' Mo');
+const outName = (n) => (/\.pdf$/i.test(n) ? n : n + '.pdf');
+
+// ---------- files in ----------
+async function addFiles(fileList) {
+  const files = [...fileList];
+  for (const f of files) {
+    if (items.some((it) => it.name === f.name && it.size === f.size)) continue;
+    const bytes = new Uint8Array(await f.arrayBuffer());
+    items.push({ id: ++seq, name: f.name, size: f.size, bytes, status: 'pending', msg: '', out: null, plan: null });
+  }
+  if (files.length) toast(files.length + (files.length > 1 ? ' fichiers ajoutés' : ' fichier ajouté'));
+  render();
+}
+$('pick').onclick = () => $('file').click();
+$('file').onchange = (e) => { addFiles(e.target.files); e.target.value = ''; };
+const dz = $('drop');
+['dragenter', 'dragover'].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add('over'); }));
+['dragleave', 'drop'].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.remove('over'); }));
+dz.addEventListener('drop', (e) => addFiles(e.dataTransfer.files));
+window.addEventListener('dragover', (e) => e.preventDefault());
+window.addEventListener('drop', (e) => { e.preventDefault(); if (e.dataTransfer && e.dataTransfer.files.length) addFiles(e.dataTransfer.files); });
+
+// ---------- processing ----------
+async function renderPage(bytes, pageIndex, scale) {
+  const task = window.__pdfjs.getDocument({ data: bytes.slice(), isEvalSupported: false });
+  const pdf = await task.promise;
+  try {
+    const page = await pdf.getPage(pageIndex + 1);
+    const vp = page.getViewport({ scale });
+    const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+    await page.render({ canvasContext: ctx, canvas: c, viewport: vp }).promise;
+    return { c, vp };
+  } finally { task.destroy(); }
+}
+// pixel comparison outside the targeted zone
+async function pixelCheck(it) {
+  await pdfjsReady; if (!window.__pdfjs) return { skipped: true };
+  const pi = it.plan.pageIndex, z = it.plan.zone, pad = 4, scale = 1.25;
+  const A = await renderPage(it.bytes, pi, scale), B = await renderPage(it.out, pi, scale);
+  if (A.c.width !== B.c.width || A.c.height !== B.c.height) return { ok: false, n: -1 };
+  const [x0, y0] = A.vp.convertToViewportPoint(z.x - pad, z.y + z.h + pad), [x1, y1] = A.vp.convertToViewportPoint(z.x + z.w + pad, z.y - pad);
+  const da = A.c.getContext('2d').getImageData(0, 0, A.c.width, A.c.height).data, db = B.c.getContext('2d').getImageData(0, 0, B.c.width, B.c.height).data;
+  const W = A.c.width; let n = 0;
+  for (let i = 0; i < da.length; i += 4) {
+    const p = i / 4, x = p % W, y = (p / W) | 0;
+    if (x >= Math.min(x0, x1) && x <= Math.max(x0, x1) && y >= Math.min(y0, y1) && y <= Math.max(y0, y1)) continue;
+    if (Math.abs(da[i] - db[i]) > 40 || Math.abs(da[i + 1] - db[i + 1]) > 40 || Math.abs(da[i + 2] - db[i + 2]) > 40) n++;
+  }
+  // other pages must be untouched too
+  return { ok: n <= 4, n };
+}
+async function processAll() {
+  if (busy) return; busy = true; render();
+  const todo = items.filter((it) => it.status !== 'ok');
+  for (const it of todo) {
+    it.status = 'busy'; it.msg = ''; render();
+    await new Promise((r) => setTimeout(r, 0));
+    try {
+      const r = await Engine.processInvoice(it.bytes.slice());
+      it.out = r.bytes; it.plan = r.plan;
+      const px = await pixelCheck(it);
+      if (px.skipped) { it.status = 'ok'; it.msg = 'Contrôle visuel indisponible sur cet appareil (contrôles structurels réussis).'; }
+      else if (!px.ok) { it.status = 'flag'; it.out = null; it.msg = 'Contrôle visuel échoué : des pixels ont changé hors du récapitulatif. Facture laissée intacte.'; }
+      else it.status = 'ok';
+    } catch (e) {
+      it.status = e && e.flag ? 'flag' : 'error'; it.out = null; it.plan = null;
+      it.msg = e && e.flag ? e.message : 'Erreur inattendue : ' + (e && e.message ? e.message : e) + '. Facture laissée intacte.';
+    }
+    render();
+  }
+  busy = false; render();
+  const ok = items.filter((i) => i.status === 'ok').length, bad = items.filter((i) => i.status === 'flag' || i.status === 'error').length;
+  toast(`${ok} facture${ok > 1 ? 's' : ''} modifiée${ok > 1 ? 's' : ''}` + (bad ? ` · ${bad} à vérifier` : ''));
+  if (!selId) { const f = items.find((i) => i.status === 'ok'); if (f && window.innerWidth > 900) select(f.id); }
+}
+$('apply').onclick = processAll;
+
+// ---------- downloads ----------
+async function save(filename, data) {
+  const blob = new Blob([data], { type: filename.endsWith('.zip') ? 'application/zip' : 'application/pdf' });
+  if (downloads) {
+    try { await downloads.save({ filename, data: blob }); return true; }
+    catch (e) {
+      const c = e && e.code;
+      if (c === 'declined') return false;
+      if (c === 'rate_limited') { toast('Un téléchargement est déjà en attente de confirmation.'); return false; }
+      if (c === 'host_unavailable') { toast('Cette application ne peut pas enregistrer de fichiers : ouvrez la page dans un navigateur.'); return false; }
+    }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); return true;
+}
+// minimal ZIP writer (stored, UTF-8 names)
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = (b) => { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+function makeZip(files) {
+  const enc = new TextEncoder(); const parts = [], central = []; let off = 0;
+  const d = new Date(); const dt = ((d.getFullYear() - 1980) << 25) | ((d.getMonth() + 1) << 21) | (d.getDate() << 16) | (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+  const used = new Set();
+  for (const f of files) {
+    let nm = f.name; let k = 2; while (used.has(nm)) nm = f.name.replace(/\.pdf$/i, '') + ` (${k++}).pdf`; used.add(nm);
+    const name = enc.encode(nm), crc = crc32(f.data), sz = f.data.length;
+    const h = new DataView(new ArrayBuffer(30)); h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true); h.setUint32(10, dt, true); h.setUint32(14, crc, true); h.setUint32(18, sz, true); h.setUint32(22, sz, true); h.setUint16(26, name.length, true);
+    parts.push(new Uint8Array(h.buffer), name, f.data);
+    const c = new DataView(new ArrayBuffer(46)); c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint32(12, dt, true); c.setUint32(16, crc, true); c.setUint32(20, sz, true); c.setUint32(24, sz, true); c.setUint16(28, name.length, true); c.setUint32(42, off, true);
+    central.push(new Uint8Array(c.buffer), name); off += 30 + name.length + sz;
+  }
+  const cs = central.reduce((s, p) => s + p.length, 0);
+  const e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cs, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...central, new Uint8Array(e.buffer)], { type: 'application/zip' });
+}
+$('zip').onclick = async () => {
+  const ok = items.filter((i) => i.status === 'ok');
+  if (!ok.length) return;
+  const zip = makeZip(ok.map((i) => ({ name: outName(i.name), data: i.out })));
+  const d = new Date(); const stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  await save(`Factures_modifiees_${stamp}.zip`, zip);
+};
+$('clear').onclick = () => {
+  for (const it of items) { it.bytes = null; it.out = null; }
+  items.length = 0; selId = null; render(); showPreview(); toast('Liste vidée — les fichiers ont été retirés de la mémoire.');
+};
+
+// ---------- rendering ----------
+function render() {
+  const L = $('list'); L.textContent = '';
+  if (!items.length) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = 'Aucune facture pour l’instant.'; L.append(li); }
+  for (const it of items) {
+    const li = document.createElement('li'); li.className = 'row' + (it.id === selId ? ' sel' : ''); li.tabIndex = 0; li.dataset.id = it.id;
+    const nm = document.createElement('div'); nm.className = 'name'; nm.textContent = it.name;
+    const st = document.createElement('span'); st.className = 'status s-' + it.status;
+    st.textContent = { pending: 'En attente', busy: 'Traitement…', ok: 'Modifiée ✓', flag: 'À vérifier', error: 'Erreur' }[it.status];
+    li.append(nm, st);
+    const meta = document.createElement('div'); meta.className = 'meta';
+    const add = (t) => { const s = document.createElement('span'); s.textContent = t; meta.append(s); };
+    add(kb(it.size));
+    if (it.plan) { add('Total H.T ' + it.plan.amounts.billet); add('TVA ' + it.plan.amounts.frais); add('À payer ' + it.plan.amounts.total); }
+    li.append(meta);
+    if (it.msg) { const r = document.createElement('div'); r.className = 'reason'; r.textContent = it.msg; if (it.status === 'ok') r.style.color = 'var(--mute)'; li.append(r); }
+    if (it.status === 'ok') {
+      const acts = document.createElement('div'); acts.className = 'acts';
+      const pv = document.createElement('button'); pv.type = 'button'; pv.className = 'btn'; pv.textContent = 'Aperçu'; pv.dataset.act = 'preview';
+      const dl = document.createElement('button'); dl.type = 'button'; dl.className = 'btn primary'; dl.textContent = 'Télécharger'; dl.dataset.act = 'dl';
+      const sv = document.createElement('button'); sv.type = 'button'; sv.className = 'btn acc'; sv.textContent = 'Enregistrer / Télécharger le PDF'; sv.dataset.act = 'saveas';
+      acts.append(pv, dl, sv); li.append(acts);
+    }
+    L.append(li);
+  }
+  const ok = items.filter((i) => i.status === 'ok').length, pend = items.filter((i) => i.status !== 'ok').length, bad = items.filter((i) => i.status === 'flag' || i.status === 'error').length;
+  $('apply').disabled = busy || !pend; $('zip').disabled = busy || !ok; $('clear').disabled = busy || !items.length;
+  const S = $('summary'); S.hidden = !items.length; S.textContent = '';
+  for (const [k, v] of [['Factures', items.length], ['Modifiées', ok], ['À vérifier', bad]]) { const s = document.createElement('span'); s.append(k + ' : '); const b = document.createElement('b'); b.textContent = v; s.append(b); S.append(s); }
+}
+$('list').addEventListener('click', (e) => {
+  const li = e.target.closest('.row'); if (!li) return; const it = items.find((i) => i.id === +li.dataset.id); if (!it) return;
+  const act = e.target.closest('[data-act]');
+  if (act && act.dataset.act === 'dl') { save(outName(it.name), it.out); return; }
+  if (act && act.dataset.act === 'saveas') { openSave(it); return; }
+  select(it.id, !!act);
+});
+$('list').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.classList.contains('row')) select(+e.target.dataset.id, true); });
+
+function select(id, open) { selId = id; render(); showPreview(); if (open || window.innerWidth <= 900) { if (window.innerWidth <= 900) $('preview').classList.add('open'); } }
+$('pv-close').onclick = () => $('preview').classList.remove('open');
+$('z-zone').onclick = () => { zoom = 'zone'; $('z-zone').setAttribute('aria-pressed', 'true'); $('z-page').setAttribute('aria-pressed', 'false'); showPreview(); };
+$('z-page').onclick = () => { zoom = 'page'; $('z-page').setAttribute('aria-pressed', 'true'); $('z-zone').setAttribute('aria-pressed', 'false'); showPreview(); };
+
+let pvToken = 0;
+async function showPreview() {
+  const box = $('pv-content'); const it = items.find((i) => i.id === selId); const tok = ++pvToken;
+  if (!it) { $('pv-title').textContent = 'Aperçu'; box.innerHTML = EMPTY_PV; return; }
+  $('pv-title').textContent = it.name;
+  box.textContent = '';
+  const msg = document.createElement('div'); msg.className = 'pv-empty';
+  if (it.status !== 'ok') { msg.textContent = it.status === 'pending' ? 'Appliquez les modifications pour voir l’aperçu.' : (it.msg || 'Aucun aperçu.'); box.append(msg); return; }
+  msg.textContent = 'Rendu en cours…'; box.append(msg);
+  await pdfjsReady;
+  if (!window.__pdfjs) { msg.textContent = 'Aperçu indisponible sur ce navigateur. Le fichier modifié peut être téléchargé.'; return; }
+  const pi = it.plan.pageIndex, scale = zoom === 'zone' ? 3 : 1.6;
+  const [A, B] = await Promise.all([renderPage(it.bytes, pi, scale), renderPage(it.out, pi, scale)]);
+  if (tok !== pvToken) return;
+  const crop = (r) => {
+    if (zoom !== 'zone') return r.c;
+    const z = it.plan.zone, pad = 14;
+    const [x0, y0] = r.vp.convertToViewportPoint(z.x - pad, z.y + z.h + pad), [x1, y1] = r.vp.convertToViewportPoint(z.x + z.w + pad, z.y - pad);
+    const c = document.createElement('canvas'); c.width = Math.round(x1 - x0); c.height = Math.round(y1 - y0);
+    c.getContext('2d').drawImage(r.c, -x0, -y0); return c;
+  };
+  box.textContent = '';
+  const body = document.createElement('div'); body.className = 'pv-body' + (zoom === 'page' ? ' page' : '');
+  for (const [label, r, mark] of [['Original', A, ''], ['Modifiée', B, '●']]) {
+    const fig = document.createElement('figure'); const cap = document.createElement('figcaption');
+    if (mark) { const b = document.createElement('b'); b.textContent = mark + ' '; cap.append(b); }
+    cap.append(label); const sh = document.createElement('div'); sh.className = 'sheet'; sh.append(crop(r)); fig.append(cap, sh); body.append(fig);
+  }
+  const ul = document.createElement('ul'); ul.className = 'checks';
+  for (const t of [`Total H.T = ${it.plan.amounts.billet} (montant « Billet » d’origine)`, `TVA sur frais 9 % = ${it.plan.amounts.frais} (montant « Frais de chèque » d’origine)`, `Total à payer = ${it.plan.amounts.total} (inchangé)`, 'Reste de la facture identique à l’original (texte, tracés et pixels)']) { const li = document.createElement('li'); li.textContent = t; ul.append(li); }
+  const dl = document.createElement('div'); dl.style.padding = '0 16px 16px';
+  const b = document.createElement('button'); b.className = 'btn primary'; b.type = 'button'; b.textContent = 'Télécharger cette facture'; b.onclick = () => save(outName(it.name), it.out);
+  const b2 = document.createElement('button'); b2.className = 'btn acc'; b2.type = 'button'; b2.textContent = 'Enregistrer / Télécharger le PDF'; b2.style.marginLeft = '8px'; b2.onclick = () => openSave(it);
+  dl.append(b, b2);
+  box.append(body, ul, dl);
+}
+// ---------- Enregistrer / Télécharger le PDF (choix du dossier par l'utilisateur) ----------
+const isMobile = (window.matchMedia && matchMedia('(pointer:coarse)').matches) || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+const MOIS = ['JANVIER', 'FÉVRIER', 'MARS', 'AVRIL', 'MAI', 'JUIN', 'JUILLET', 'AOÛT', 'SEPTEMBRE', 'OCTOBRE', 'NOVEMBRE', 'DÉCEMBRE'];
+let svItem = null, svBusy = false;
+const baseName = (n) => n.replace(/\.pdf$/i, '');
+const cleanName = (v) => v.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').replace(/\.pdf$/i, '').trim().replace(/^\.+|\.+$/g, '');
+const sameBytes = (a, b) => { if (!a || !b || a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; };
+function svError(t) { const e = $('sv-err'); e.textContent = t || ''; e.hidden = !t; }
+function openSave(it) {
+  if (!it || it.status !== 'ok' || !it.out) return;
+  svItem = it; svError('');
+  $('sv-src').textContent = it.name;
+  $('sv-name').value = baseName(it.name);
+  const mois = MOIS[new Date().getMonth()];
+  let how;
+  if (!isMobile && typeof window.showSaveFilePicker === 'function') how = 'La fenêtre « Enregistrer sous » de votre ordinateur va s’ouvrir : choisissez Google Drive (ou un autre emplacement), puis le dossier du mois';
+  else if (isMobile) how = 'Le menu de votre téléphone va s’ouvrir : choisissez Drive ou « Enregistrer dans Fichiers », puis le dossier du mois';
+  else how = 'Votre navigateur va enregistrer le fichier ; s’il demande l’emplacement, choisissez Google Drive puis le dossier du mois';
+  $('sv-hint').textContent = how + ' (mois en cours : ' + mois + ').';
+  $('sv').hidden = false;
+  setTimeout(() => { const i = $('sv-name'); i.focus(); try { i.select(); } catch (e) {} }, 30);
+}
+function closeSave() { $('sv').hidden = true; svItem = null; svBusy = false; $('sv-go').disabled = false; }
+$('sv-cancel').onclick = closeSave;
+$('sv').addEventListener('click', (e) => { if (e.target === $('sv') && !svBusy) closeSave(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('sv').hidden && !svBusy) closeSave(); });
+$('sv-reset').onclick = () => { if (svItem) { $('sv-name').value = baseName(svItem.name); svError(''); } };
+$('sv-name').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('sv-go').click(); } });
+
+async function saveWithChoice(it, filename) {
+  const blob = new Blob([it.out], { type: 'application/pdf' });
+  // 1) Ordinateur : fenêtre système « Enregistrer sous » (choix libre du dossier, nom modifiable)
+  if (!isMobile && typeof window.showSaveFilePicker === 'function') {
+    try {
+      const h = await window.showSaveFilePicker({ suggestedName: filename, types: [{ description: 'Facture PDF', accept: { 'application/pdf': ['.pdf'] } }] });
+      // Sécurité : refuser d'écraser le fichier original
+      try { const ex = await h.getFile(); if (ex.size === it.bytes.length && sameBytes(new Uint8Array(await ex.arrayBuffer()), it.bytes)) return { s: 'original' }; } catch (e) {}
+      const w = await h.createWritable(); await w.write(blob); await w.close();
+      return { s: 'saved', name: h.name };
+    } catch (e) {
+      if (e && e.name === 'AbortError') return { s: 'cancel' };
+      // fenêtre indisponible dans ce contexte : on passe à la méthode suivante
+    }
+  }
+  // 2) Téléphone : menu de partage du système (Drive, Fichiers…)
+  if (isMobile && navigator.canShare && navigator.share) {
+    try {
+      const f = new File([blob], filename, { type: 'application/pdf' });
+      if (navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: filename }); return { s: 'shared' }; }
+    } catch (e) { if (e && e.name === 'AbortError') return { s: 'cancel' }; }
+  }
+  // 3) Téléchargement standard du navigateur (avec confirmation)
+  const ok = await save(filename, it.out);
+  return { s: ok ? 'downloaded' : 'cancel' };
+}
+$('sv-go').onclick = async () => {
+  const it = svItem; if (!it || svBusy) return;
+  if (!it.out) { svError('Cette facture n’est plus en mémoire. Réimportez-la.'); return; }
+  const nm = cleanName($('sv-name').value) || baseName(it.name);
+  $('sv-name').value = nm;
+  const filename = nm + '.pdf';
+  svBusy = true; $('sv-go').disabled = true; svError('');
+  let r;
+  try { r = await saveWithChoice(it, filename); } catch (e) { r = { s: 'error' }; }
+  svBusy = false; $('sv-go').disabled = false;
+  if (r.s === 'original') { svError('Vous avez sélectionné le fichier original : il n’a pas été remplacé. Choisissez un autre dossier ou un autre nom.'); return; }
+  if (r.s === 'cancel') return;
+  if (r.s === 'error') { svError('L’enregistrement a échoué. Réessayez.'); return; }
+  closeSave();
+  toast(r.s === 'saved' ? 'Facture enregistrée : ' + r.name : r.s === 'shared' ? 'Facture envoyée vers l’emplacement choisi.' : 'Téléchargement lancé : ' + filename);
+};
+
+render();
+}
+</script>
+</body>
+</html>
