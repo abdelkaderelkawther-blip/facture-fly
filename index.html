@@ -211,13 +211,13 @@ footer li{margin:2px 0}
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="vendor/pdf-lib.min.js"></script>
+<script src="pdf-lib.min.js"></script>
 <script src="fallback-fonts.js"></script>
 <script src="engine.js"></script>
 <script type="module">
 {
-import('./vendor/pdf.min.mjs').then((pdfjs) => {
-  pdfjs.GlobalWorkerOptions.workerSrc = new URL('./vendor/pdf.worker.min.mjs', import.meta.url).href;
+import('./pdf.min.mjs').then((pdfjs) => {
+  pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.min.mjs', import.meta.url).href;
   window.__pdfjs = pdfjs; window.dispatchEvent(new Event('pdfjs-ready'));
 }).catch(() => { window.__pdfjsFailed = true; window.dispatchEvent(new Event('pdfjs-ready')); });
 }
