@@ -71,3 +71,33 @@ to overwrite an existing reference unless given `--force`, which needs explicit 
    - mobile layout works.
 
 Exit code 0 means everything passed. Any other value means at least one difference: do not continue until it is explained.
+
+# Phase 1: read-only analysis tests
+
+`analyzer.js` reads an invoice and describes it:
+- language and layout;
+- ticket rows and refunds;
+- hotel, visa and other services;
+- summary labels and amounts, and the amount in words;
+- explicit commission lines only.
+
+Each finding has a confidence level, and every inconsistency becomes a warning or a manual-review flag.
+It never writes or regenerates a PDF.
+
+```bash
+node tests/analysis.test.js --private /path/to/private      # analyser tests
+```
+
+```bash
+node tests/run-all.js --private /path/to/private            # whole suite; fails if Phase 0 is not 55/55
+```
+
+```bash
+node tools/analyze-report.js --out /path/outside/repo invoice.pdf ...   # readable analysis sheets
+```
+
+The analysis tests include:
+- **Read-only guard:** the analyser contains no PDF-writing call, and its inputs are unchanged.
+- **Helper unit tests:** amounts, the amount in words, dates, traveler names.
+- **Synthetic invoices:** built from scratch with fake data (`tests/lib/synthetic.js`). Each has a deliberate defect, such as a wrong sum, an unknown service, an explicit commission, a duplicate label or a page-count mismatch, and must be flagged rather than guessed.
+- **With `--private`:** each original is compared with facts read by hand (`<private>/analysis.expected.json`, kept private). Each already-edited reference must be refused.
