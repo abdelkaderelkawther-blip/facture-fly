@@ -1,0 +1,73 @@
+# Phase 0: Mode 1 reference tests
+
+These tests freeze the current behaviour of the standard edit (Mode 1) and fail on any change,
+down to a single byte of the output PDF. They never modify the application (`engine.js`,
+`index.html` and the libraries are only read) and never modify the source invoices.
+
+## Privacy: test data stays outside this repository
+
+This repository is public. Invoice PDFs, the golden reference (`mode1.golden.json`, which
+contains data derived from the invoices) and the reports or screenshots are kept in a
+**private folder outside the repository**. The scripts refuse to run if that folder is inside
+the repository, and `.gitignore` blocks `*.pdf`, `*.zip` and `*.golden.json`.
+
+Private folder layout:
+
+```
+<private>/
+  originals/          original Fly exports, never modified
+  references/         optional: production outputs or manual models
+  manifest.json       optional: pairs an original with its reference
+  mode1.golden.json   written by "record"
+  reports/            written by "check" and the interface test
+```
+
+`manifest.json` example (`referenceKind` = `production-mode1-output` enables the production cross-check):
+
+```json
+{ "pairs": [ { "id": "A", "original": "originals/A.pdf", "reference": "references/A-production.pdf", "referenceKind": "production-mode1-output" } ] }
+```
+
+## Commands
+
+Requirements: Node 18+. The interface test also needs Playwright with Chromium.
+
+```bash
+node tests/mode1-reference.js record --private /path/to/private   # once, from the stable version
+```
+
+```bash
+node tests/mode1-reference.js check --private /path/to/private    # at every step
+```
+
+```bash
+node tests/ui-smoke.js --private /path/to/private                 # real interface in Chromium
+```
+
+`record` only runs when `engine.js` and `index.html` match the tag `backup/stable-v1.0.0`. It refuses
+to overwrite an existing reference unless given `--force`, which needs explicit approval.
+
+## What is checked
+
+1. The application files are unchanged since the reference (SHA-256).
+2. For each original:
+   - it is the same invoice as recorded;
+   - two runs give identical results;
+   - same outcome (edited or refused), and for a refusal the same message;
+   - for an edited invoice: output byte-identical, engine self-verification passed, same amounts, labels and removed elements.
+3. **Variable export fields:**
+   - Fly writes a new creation date and file ID each time an invoice is exported. They are ignored by the *normalised fingerprint*: every PDF object, streams decoded, except Info `/CreationDate`, `/ModDate` and the trailer `/ID`.
+   - A simulated re-export (new date and ID) must not fail the test.
+   - A one-digit change in the page content must be detected.
+4. **Production cross-check:** the engine's output equals the production output, ignoring date and ID.
+5. The originals and references are byte-identical before and after the run.
+6. **Interface test:**
+   - batch import of all originals, then « Appliquer les modifications »;
+   - statuses and messages as recorded;
+   - the pixel check passes;
+   - download and ZIP contain exactly the reference bytes;
+   - the preview renders;
+   - no page errors;
+   - mobile layout works.
+
+Exit code 0 means everything passed. Any other value means at least one difference: do not continue until it is explained.
