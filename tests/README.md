@@ -101,3 +101,20 @@ The analysis tests include:
 - **Helper unit tests:** amounts, the amount in words, dates, traveler names.
 - **Synthetic invoices:** built from scratch with fake data (`tests/lib/synthetic.js`). Each has a deliberate defect, such as a wrong sum, an unknown service, an explicit commission, a duplicate label or a page-count mismatch, and must be flagged rather than guessed.
 - **With `--private`:** each original is compared with facts read by hand (`<private>/analysis.expected.json`, kept private). Each already-edited reference must be refused.
+
+# Phase 2: edit plan tests
+
+`editplan.js` turns an analysis and the user's selection for one invoice into an edit plan. It never
+reads or writes a PDF. `tests/editplan.test.js` checks, on invented invoices and (with `--private`) on
+the originals, that:
+- Mode 1 stays a separate option and is refused for invoices with services or with a new option;
+- ticket and refund amounts are preserved exactly, and no service amount goes to a ticket;
+- the consolidated services row equals the printed "Produits";
+- "Frais de chèque", "Total à payer" and the amount in words are preserved;
+- "Total H.T", "hors taxes" and "TVA" labels are refused in new options;
+- labels, layout, annex, visa lines, refunds needing review and commission block the plan or ask
+  for a decision instead of being guessed.
+
+```bash
+node tests/editplan.test.js --private /path/to/private
+```
