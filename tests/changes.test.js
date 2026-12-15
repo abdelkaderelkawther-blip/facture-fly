@@ -139,11 +139,20 @@ const ids = (v) => v.findings.map((f) => f.id).sort();
   const g8 = 'Change record';
   tick = 0; S = X.createSession(A.hotel, OPTS); plan = Plan.buildPlan(A.hotel, SEL); X.proposeFromPlan(S, plan, SEL).forEach((c, i) => (i === 1 ? X.rejectChange(S, c.id) : X.acceptChange(S, c.id)));
   X.addChange(S, { op: 'replace-amount', element: 'ticket:0:amount', newValue: 4999999 }, 'saisie test'); X.validate(S).findings.forEach((f) => X.confirmDeviation(S, f.id, 'motif test'));
+  { const ed = X.editChange(S, S.changes.find((c) => c.element === 'ticket:0:amount' && c.status === 'accepted').id, 4999998, 'deuxième saisie (test)');
+    const hist = X.historyOf(S, 'ticket:0:amount');
+    add(g8, 'a change modified again keeps the earlier version (status « replaced », linked to the new one)', hist.length === 2 && hist[0].status === 'replaced' && hist[0].replacedBy === ed.id && ed.replaces === hist[0].id && hist[0].newValue === 4999999 && ed.newValue === 4999998);
+    add(g8, 'the original printed value stays on every version', hist.every((c) => c.original === 5000000));
+    X.validate(S).findings.filter((f) => !f.confirmed).forEach((f) => X.confirmDeviation(S, f.id, 'motif test'));
+    const pa2 = S.changes.find((c) => c.source === 'app' && c.status === 'accepted');
+    add(g8, 'an accepted automatic proposal can be withdrawn, and stays in the record', X.withdrawChange(S, pa2.id) && S.changes.find((c) => c.id === pa2.id).status === 'withdrawn');
+    add(g8, 'a rejected or replaced change cannot be withdrawn or edited again', X.withdrawChange(S, hist[0].id) === null && X.editChange(S, hist[0].id, 1, 'x') === null); }
   const rec = X.exportRecord(S); const json = JSON.stringify(rec);
   const c0 = rec.changes.find((c) => c.element === 'ticket:0:amount');
-  add(g8, 'each change records element, original, new value, source, reason, status and time', c0 && c0.original === 5000000 && c0.newValue === 4999999 && c0.source === 'user' && c0.reason === 'saisie test' && c0.status === 'accepted' && /^2026-/.test(c0.createdAt));
+  add(g8, 'each change records element, original, new value, source, reason, status and time (first version, now replaced)', c0 && c0.original === 5000000 && c0.newValue === 4999999 && c0.source === 'user' && c0.reason === 'saisie test' && c0.status === 'replaced' && /^2026-/.test(c0.createdAt));
   add(g8, 'rejected proposal kept in the record with its status', rec.changes.some((c) => c.source === 'app' && c.status === 'rejected'));
-  add(g8, 'approved deviations exported with their reasons', rec.approvedDeviations.length === 2 && rec.approvedDeviations.every((d) => d.reason === 'motif test'));
+  add(g8, 'approved deviations exported with their reasons', rec.approvedDeviations.length >= 2 && rec.approvedDeviations.every((d) => d.reason === 'motif test'));
+  add(g8, 'the record keeps every version of a modified change', rec.changes.filter((c) => c.element === 'ticket:0:amount').length === 2);
   add(g8, 'record is plain JSON (no PDF bytes) and repeatable with the same clock', !/bytes|Uint8Array/.test(json) && JSON.stringify(JSON.parse(json)) === json);
   add(g8, 'the analysis is never modified by a session', JSON.stringify(A.hotel) === JSON.stringify(await Analyzer.analyzeInvoice(await buildInvoice(SPECS.hotel))));
 

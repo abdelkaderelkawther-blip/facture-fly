@@ -90,7 +90,7 @@ General principles:
 | `analyzer.js` | Phase 1 read-only invoice analyser (never writes a PDF) |
 | `app.html`, `app.js`, `i18n.js` | Phase 2 dashboard (separate from the legacy `index.html`): per-invoice analysis, options, plan validation, comparison, downloads; FR / EN / AR interface. Mode 1 runs through the unchanged `engine.js` |
 | `editplan.js` | Phase 2 read-only edit plan per invoice: what may change, what is preserved, the financial checks (never writes a PDF) |
-| `changes.js` | Phase 2 (batch 3a) read-only change model: recognised elements, proposed and manual changes, safety refusals, business findings and user-approved deviations, approval states, the local change record (never writes a PDF) |
+| `changes.js` | Phase 2 (batches 3a, 3b) read-only change model: recognised elements, proposed and manual changes, safety refusals, business findings and user-approved deviations, approval states, the local change record (never writes a PDF) |
 | `tests/` | Test bench (see `tests/README.md`) |
 | `tools/analyze-report.js` | Analysis sheets, written outside the repository only |
 | `.claude/skills/` | Project skills (see "Project skills") |
@@ -104,7 +104,7 @@ node tests/run-all.js --private <private-folder>
 ```
 
 - Tests run only with the user's approval (see "Actions requiring the user's explicit approval").
-- The current suite has three parts: the Phase 0 Mode 1 reference checks (37), the Phase 0 interface checks (18) and the analysis tests (213), the Phase 2 edit plan tests (52), the Phase 2 change model tests (96) and the Phase 2 dashboard tests (37). `run-all.js` fails unless the 55 Phase 0 tests pass.
+- The current suite has three parts: the Phase 0 Mode 1 reference checks (37), the Phase 0 interface checks (18) and the analysis tests (213), the Phase 2 edit plan tests (52), the Phase 2 change model tests (101) and the Phase 2 dashboard tests (66). `run-all.js` fails unless the 55 Phase 0 tests pass.
 - Mode 1 regression tests are required in every phase. Later phases add their own approved tests.
 - Record every run exactly: the command, the commit and any uncommitted files, the date, passed and failed counts per suite, and each failure's name and message.
 - The Phase 0 "App files" checks require Mode 1's files to be byte-identical to the stable version. An authorised change to those files first needs an approved update of those checks (see "Awaiting").
@@ -125,7 +125,7 @@ This file wins over every skill. Between skills, the skill that owns the topic w
 ## Current project state (last recorded 2026-12-15; check with Git before relying on it)
 - Development branch: `claude/wonderful-hamilton-fkdp5q`. See `git log` for the current commit; `CLAUDE.md`, the skills and `docs/approvals.md` were committed in `075fbe6`.
 - `main`: `e95618e`.
-- Phase 0 (safety baseline) and Phase 1 (read-only analysis) are complete. Last confirmed full test result: **453/453** (Phase 2 batch 3a, 2026-12-15).
+- Phase 0 (safety baseline) and Phase 1 (read-only analysis) are complete. Last confirmed full test result: **487/487** (Phase 2 batch 3b, 2026-12-15).
 - **Phase 2 is approved and in progress, in batches** (see `docs/approvals.md`). Mode 1's files stay unchanged.
 
 ## Awaiting the user's confirmation (NOT rules: do not implement)

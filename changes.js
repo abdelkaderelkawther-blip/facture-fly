@@ -19,7 +19,7 @@
   else root.FlyChanges = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  const VERSION = '0.1.0';
+  const VERSION = '0.2.0';
   const SCHEMA = 'fly-change-record/1';
   const ARABIC = /[؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿]/;
   const INACCURATE_LABEL = /total\s*h\.?\s*t\.?|hors\s*taxes?|\btva\b/i;
@@ -123,13 +123,25 @@
   function addChange(S, ch, reason) { return pushChange(S, ch, 'user', 'accepted', reason); }
   function decide(S, id, status) {
     const c = S.changes.find((x) => x.id === id); if (!c) return null;
-    if (status === 'withdrawn' && c.source !== 'user') return null;
+    if (status === 'withdrawn' && c.status !== 'accepted') return null; // any accepted change can be withdrawn; it stays in the record
     if ((status === 'accepted' || status === 'rejected') && c.status !== 'proposed') return null;
     c.status = status; c.decidedAt = S._ctx.now(); touch(S, `${status} ${id}`); log(S, status, id); return c;
   }
   const acceptChange = (S, id) => decide(S, id, 'accepted');
   const rejectChange = (S, id) => decide(S, id, 'rejected');
   const withdrawChange = (S, id) => decide(S, id, 'withdrawn');
+  // a change modified again: the earlier version stays in the record as "replaced", linked to the new one
+  function editChange(S, id, newValue, reason) {
+    const old = S.changes.find((x) => x.id === id);
+    if (!old || (old.status !== 'accepted' && old.status !== 'proposed')) return null;
+    old.status = 'replaced'; old.decidedAt = S._ctx.now();
+    const c = pushChange(S, { op: old.op, element: old.element, newValue }, 'user', 'accepted', reason);
+    c.replaces = old.id; old.replacedBy = c.id;
+    log(S, 'replaced', `${old.id} → ${c.id}`);
+    return c;
+  }
+  // full history of one element: every version, oldest first (rule 21)
+  const historyOf = (S, element) => S.changes.filter((c) => c.element === element);
 
   // proposals from a READY edit plan (editplan.js, new options only); never for Mode 1, never when blocked
   function proposeFromPlan(S, plan, sel) {
@@ -258,5 +270,5 @@
     }));
   }
 
-  return { VERSION, SCHEMA, detectFormat, parseUserAmount, formatCents, elementsOf, createSession, addChange, acceptChange, rejectChange, withdrawChange, proposeFromPlan, validate, confirmDeviation, setState, exportRecord };
+  return { VERSION, SCHEMA, detectFormat, parseUserAmount, formatCents, elementsOf, createSession, addChange, acceptChange, rejectChange, withdrawChange, editChange, historyOf, proposeFromPlan, validate, confirmDeviation, setState, exportRecord };
 });

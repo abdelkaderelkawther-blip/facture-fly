@@ -130,6 +130,15 @@ error or Content-Security-Policy violation. With `--private`, every original is 
 Mode 1 is applied where its plan is ready: the single download and the ZIP must be byte-identical to
 the Phase 0 reference (`mode1.golden.json`). A screenshot goes to `<private>/reports/`.
 
+Batch 3b adds, with invented invoices: a blocked invoice explains why automatic editing is unavailable
+and opens manual editing ("Traiter manuellement"); manual changes are added, refused when ambiguous,
+withdrawn and edited again with their history kept; an Arabic value is a safety refusal; a business finding
+needs a reason to become a user-approved deviation; Draft → Preview → Approved; Final is not offered for
+manual changes until the PDF writer exists (batch 3c); the change record downloads as JSON; each invoice
+keeps its own session; no browser storage is used; the mobile Changes tab does not overflow. With
+`--private`, Mode 1 downloads are locked at Preview and Approved, enabled at Final, and the bytes are
+unchanged by the approval steps and equal to the Phase 0 reference; a blocked original opens for manual editing.
+
 ```bash
 node tests/dashboard-smoke.js --private /path/to/private
 ```
@@ -143,6 +152,7 @@ edit plan and changes typed by the user. It never reads or writes a PDF and stor
 - the recognised elements (ticket rows, amounts, passengers, destinations, services, summary, amount in words);
 - proposals only from a ready plan, never for Mode 1 or a blocked invoice, each accepted or rejected by the user;
 - manual editing stays available on an invoice whose automatic processing is blocked;
+- a change edited again keeps every earlier version ("replaced", linked to its successor) with its original value;
 - safety refusals that can never be overridden (unknown element, wrong operation, invalid value, Arabic text,
   conflicting changes, change inside a removed row, unreadable invoice);
 - business and financial findings that a user change may override only with a reason, kept as

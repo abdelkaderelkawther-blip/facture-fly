@@ -66,3 +66,11 @@ Each date says what it is. A date is a verified approval date only when it says 
 - **Permitted changes (batch 3a):** the change model, its two-level checks, approval states and change record, and the parser for typed amounts. No PDF writing.
 - **Excluded:** batches 3b and 3c; commission; `engine.js`, `index.html`, the bundled libraries and production; pushing (including `77ffcc2`).
 - **Status:** batch 3a applied, full suite 453/453 (55/55 Phase 0); committed, not pushed.
+
+## 2026-12-15: Phase 2, batch 3b (dashboard: manual editing and approval)
+- **Date:** verified approval date (the user's approval in the conversation).
+- **Approved files:** `app.js`, `app.html`, `i18n.js`, `changes.js`, `tests/changes.test.js`, `tests/dashboard-smoke.js`, `tests/README.md`, `CLAUDE.md`, this file.
+- **Permitted changes:** the Changes tab (automatic proposals, manual changes, edit, withdraw, history), manual handling of blocked invoices, distinct display of proposals, manual changes, warnings, safety refusals and user-approved deviations, the Draft → Preview → Approved → Final workflow with final downloads locked before approval (Mode 1 included, its output unchanged), the JSON record download.
+- **Excluded:** batch 3c (PDF writing); commission; `engine.js`, `index.html`, the bundled libraries and production; pushing.
+- **Status:** approved by the user; full suite 487/487 (55/55 Phase 0); committed, not pushed.
+- **Recorded for later (not implemented):** (1) avoid duplicate warnings for the same issue; (2) translate analysis and validation messages into English and Arabic, not only the interface; (3) test the complete mobile editing workflow with several changes; (4) manual invoices stay unavailable for final download until batch 3c is completed and the edited PDF has passed verification.
