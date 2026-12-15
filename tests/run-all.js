@@ -17,6 +17,7 @@ const suites = [
   { name: 'Phase 2: edit plan (read-only)', file: 'editplan.test.js', args: [] },
   { name: 'Phase 2: change model (read-only)', file: 'changes.test.js', args: [] },
   { name: 'Phase 2: dashboard (app.html)', file: 'dashboard-smoke.js', args: [] },
+  { name: 'Phase 2: read-only verifier (invented PDFs only)', file: 'verify.test.js', args: [] },
 ];
 let total = 0, passed = 0, p0total = 0, p0passed = 0, bad = false;
 for (const s of suites) {

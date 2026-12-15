@@ -143,6 +143,61 @@ unchanged by the approval steps and equal to the Phase 0 reference; a blocked or
 node tests/dashboard-smoke.js --private /path/to/private
 ```
 
+# Phase 2: read-only verifier tests (batch 3c, step 1)
+
+`verify.js` compares an edited PDF with its original and returns PASS, FAIL or NOT VERIFIED; only PASS may
+let an invoice edited with the new options reach Final. It reads with pdf.js only, never loads pdf-lib,
+writes nothing, uses no network or storage, checks the original's SHA-256 before and after, and computes the
+permitted areas itself (a larger area declared by the writer is a FAIL). Its thresholds are fixed and pinned
+by the tests; a check whose threshold is not calibrated on real data (new-text placement, glyphs, leftover
+ink, annex format) can FAIL but never PASS.
+
+`tests/verify.test.js` runs the verifier in Chromium on **invented PDFs built in memory** (nothing written to
+disk; every request outside the test page is refused and counted):
+- A: safety and independence (no pdf-lib, no network, storage or write function, thresholds pinned, fingerprint);
+- B: readings: pdf.js against the engine's own parser, and against poppler (`pdftotext -bbox-layout`, tests
+  only, never at runtime): start and end within 0.01 pt, vertical offset constant per font and size; a font
+  and size seen once stays NOT VERIFIED; readers disagreeing or text grouped differently → NOT VERIFIED;
+- C: detection sensitivity (0.02 pt moves, one pixel, one digit, alignment 0.6 / 0.4 pt, baseline);
+- D: cells only from clipping rectangles or drawn borders; none, ambiguous or crossing (like 0520's heading)
+  → NOT VERIFIED; a cell holding other information → FAIL;
+- the 1.5 pt margin (decision b): a separate mark → FAIL; a pixel on another element's ink → NOT VERIFIED;
+  any vector shape touching the margin → FAIL; shape check unavailable → NOT VERIFIED;
+- E: edits that must FAIL (refund row deleted, white box, white or invisible text, border deleted or thickened,
+  font or size changed, overflow, missing character, one centime, unapproved text, page added or resized, Arabic);
+- F: NOT VERIFIED (correct edit today, rendering unavailable, multi-page, scanned, format not established);
+- G: annex content (missing line or wrong total → FAIL; complete → NOT VERIFIED, format not approved);
+- H: metadata-only differences → PASS, listed as technical;
+- U: an approved change that cannot be located (cell missing, crossed or ambiguous; unknown element) makes only its
+  own suspect region NOT VERIFIED: the element as identified on the original (its text box, with its crossed cell or
+  the overlap of its candidate clips), plus the 1.5 pt margin for borders and pixels. An element that is not
+  identified has no region. A text difference elsewhere carrying the element's original or approved value is
+  reported on its own, with its text, page and position, as "attributed by value only" (it may belong to another
+  element with the same value), and stays NOT VERIFIED. The margin rules of located areas apply before any
+  suspect region: a separate mark there stays FAIL, an unclassifiable pixel stays NOT VERIFIED. Unrelated differences (a digit, a border, another amount) stay FAIL; hidden
+  text, white boxes, page structure, Arabic and a fingerprint mismatch stay FAIL even inside the region; an
+  unknown element has no region, so only texts carrying its value are downgraded. SHA-256 unavailable (a page
+  without a secure context) → NOT VERIFIED;
+- T: ticket rows: a row is identified only by its ticket number, date and amount together; candidates confirmed by
+  their cells and candidates found on a shared baseline are counted together and exactly one must remain (identical
+  rows, or an identical row whose number cell is crossed → NOT VERIFIED, no area); a refund row sharing its number
+  with the original ticket, and rows with the same date and amount but different numbers, are told apart; a row
+  found on its baseline only needs its date and amount exactly once on that line, and never gets a permitted area,
+  even when the edited field's own cell is valid;
+- R: reporting only (verifier 0.2.0): each approved change has an identification (`located`, `baseline-only`,
+  `not-unique`, `baseline-ambiguous`, `suspect-region`, `not-identified`…) and says whether an area was authorised;
+  identification and integrity statuses are reported separately; every unexplained text is listed with its page and
+  position (a text on the baseline of a row identified for reporting only, such as the TRP code, is linked to it and
+  stays FAIL); unexplained pixels get a box in points (diagnostic only); `finalBlockedBy` and a summary sentence say
+  why Final is blocked. A consistency test checks, on every report of the run, that these fields agree with the
+  checks and that `result` and `allowsFinal` are still derived from the checks alone;
+- I: real originals: skipped unless `--verify-private` is given, which needs the user's separate approval
+  (`run-all.js` never passes it). `--private` is accepted, but no private file is read.
+
+```bash
+node tests/verify.test.js
+```
+
 # Phase 2: change model tests (batch 3a)
 
 `changes.js` holds, for one invoice, the list of changes to apply to the original: proposals from a ready
