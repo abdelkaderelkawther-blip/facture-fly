@@ -1,0 +1,11 @@
+# This repository is PUBLIC. Never commit invoices or anything derived from them.
+*.pdf
+*.PDF
+*.zip
+*.golden.json
+fly-private/
+tests/private/
+tests/fixtures/
+tests/reports/
+node_modules/
+.DS_Store
