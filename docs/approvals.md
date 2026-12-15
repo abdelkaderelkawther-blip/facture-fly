@@ -26,21 +26,27 @@ Each date says what it is. A date is a verified approval date only when it says 
 - **Approved files:** `CLAUDE.md`, `.claude/skills/fly-invoice-analysis/SKILL.md`, `.claude/skills/pdf-editing-integrity/SKILL.md`, `.claude/skills/financial-audit/SKILL.md`, `.claude/skills/invoice-quality-control/SKILL.md`.
 - **Permitted changes:** instructions and skills only.
 - **Excluded:** application code, tests, tools, other files.
-- **Status:** created, not committed.
+- **Status:** committed (`075fbe6`).
 
 ## 2026-12-15: Consistency corrections
 - **Date:** verified approval date (the user's approval in the conversation).
 - **Approved files:** the five files above, and this file, `docs/approvals.md`.
 - **Permitted changes:** the corrections of the consistency review (critical, important and minor), with decisions D1 (financial-audit Option A), D2 (this file), D3 (edit plans in `<private>/plans/`), D4 (no `.gitignore` change) and D5 (new wording of `CLAUDE.md` rules 1 and 4).
 - **Excluded:** application code, tests, stable files, `.gitignore`, verification scripts; any rule on commission presentation or changes to ticket amounts (pending).
-- **Status:** applied, not committed.
+- **Status:** committed (`075fbe6`).
 
 ## 2026-12-15: Final instruction-file corrections
 - **Date:** verified approval date (the user's approval in the conversation).
 - **Approved files:** `docs/approvals.md`, `.claude/skills/pdf-editing-integrity/SKILL.md`, `.claude/skills/invoice-quality-control/SKILL.md`.
 - **Permitted changes:** verification labels on the older approval dates; separate reporting of pre-existing issues; private recording of invoice-specific manual-review decisions.
 - **Excluded:** all application code, tests, scripts, invoice processing, installations and Git operations.
-- **Status:** applied, not committed.
+- **Status:** committed (`075fbe6`).
 
-## Not approved
-- Phase 2.
+## 2026-12-15: Phase 2 (editing options and new interface), in batches
+- **Date:** verified approval date (the user's approval in the conversation).
+- **Approved:** Phase 2 in small batches, each implemented without a further approval as long as it stays within the user's conditions; the full test suite runs after each batch, and each batch is committed on the development branch.
+- **Approved files (so far):** batch 1: `analyzer.js`, `tests/analysis.test.js`, `tests/lib/synthetic.js`, `docs/approvals.md`, `CLAUDE.md` (project state and test counts only). Later batches add their files here.
+- **Permitted changes:** batch 1: visa lines always require manual validation; date kinds stated (invoice, ticket row, service row, hotel period), with dates after the invoice as warnings only; recommendation wording that keeps legacy Mode 1 separate from the new options.
+- **Excluded:** `engine.js`, `index.html` and the bundled libraries (Mode 1 is frozen, rule 1); `main`; deployment or publication; pushing without the user's instruction.
+- **Pending, not approved as rules:** deducting a commission from ticket amounts (conflicts with rule 2; question asked); labels of the consolidated services row and of the line replacing "Billet"; annex layout; layout after the service table is removed.
+- **Status:** batch 1 applied; full suite 254/254 (55/55 Phase 0).

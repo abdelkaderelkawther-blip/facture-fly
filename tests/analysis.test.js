@@ -64,6 +64,8 @@ const failedIds = (a) => a.checks.filter((c) => c.status === 'fail').map((c) => 
     if (e.commission !== undefined) add(g, `explicit commission ${e.commission ? 'identified' : 'absent'}`, a.commission.explicit === e.commission);
     if (e.language) add(g, `language = ${e.language}`, a.language.code === e.language, `got ${a.language.code} (${a.language.confidence})`);
     if (e.warningMatches) add(g, `warning raised (${e.warningMatches})`, a.warnings.some((w) => e.warningMatches.test(w.text)));
+    if (a.tickets) add(g, 'ticket row dates carry an explicit "unspecified" kind (Phase 2)', a.tickets.rows.every((r) => r.dateKind === 'unspecified'));
+    if (a.status === 'ok') add(g, 'recommendation names legacy Mode 1 only when no service is present (Phase 2)', a.recommendation.base === (a.services && a.services.rows.length ? 'new-options' : 'mode1'), a.recommendation.base);
     add(g, 'no edit recommended when review/unsupported', a.status === 'ok' ? a.recommendation.action === 'edit' : a.recommendation.action !== 'edit');
   }
 
@@ -101,6 +103,8 @@ const failedIds = (a) => a.checks.filter((c) => c.status === 'fail').map((c) => 
       add(g, `explicit commission: ${x.explicitCommission ? 'yes' : 'none'} (nothing deduced)`, a.commission.explicit === x.explicitCommission);
       add(g, '« Frais de chèque » nature left for confirmation', a.confirmations.some((t) => /non déterminée/.test(t)));
       add(g, `${x.linesAfterInvoiceDate} line(s) dated after the invoice flagged`, a.warnings.filter((w) => /après la (date de la )?facture/.test(w.text)).length === x.linesAfterInvoiceDate);
+      add(g, `recommendation base = ${x.services ? 'new-options' : 'mode1'} (Phase 2)`, a.recommendation.base === (x.services ? 'new-options' : 'mode1'), a.recommendation.base);
+      add(g, 'every line dated after the invoice is a warning, not a review item (Phase 2)', a.warnings.filter((w) => /après la (date de la )?facture/.test(w.text)).every((w) => w.level === 'warning'));
       add(g, `recommended options = [${x.recommendedOptions.join(', ')}]`, a.recommendation.action === 'edit' && JSON.stringify(a.recommendation.options) === JSON.stringify(x.recommendedOptions), JSON.stringify(a.recommendation));
     }
     for (const [file, x] of Object.entries(exp.references)) {

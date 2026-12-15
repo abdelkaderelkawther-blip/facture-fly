@@ -17,7 +17,7 @@
   else root.FlyAnalyzer = factory;
 })(typeof self !== 'undefined' ? self : this, function (PDFLib, Engine) {
   'use strict';
-  const VERSION = '0.1.0';
+  const VERSION = '0.2.0';
   const { PDFDocument } = PDFLib;
 
   // ---------- text helpers ----------
@@ -238,6 +238,7 @@
     if (nums.length > 1) warn('review', `Numéros de facture différents sur la page : ${nums.join(' / ')}.`);
     if (!numCells.length) warn('warning', 'Numéro / date de facture introuvables.');
     const invDate = A.document.invoiceDate ? parseDate(A.document.invoiceDate) : null;
+    A.document.dateKinds = { invoice: 'date de facture (en-tête)', ticketRows: 'non précisé (émission ou voyage)', serviceRows: 'non précisé (vente ou prestation)', hotelPeriod: 'dates de prestation (séjour)' };
     const nifCells = cells.filter((c) => /\bnif\b/.test(c.norm) && tHead && c.y > tHead.row.top).sort((a, b) => b.y - a.y);
     if (nifCells[0]) { const blk = nifCells[0]; const above = cells.filter((c) => c !== blk && Math.abs(c.x - blk.x) < 2 && c.y >= blk.top - 1).sort((a, b) => a.y - b.y)[0]; if (above) A.document.client = { name: above.text, confidence: 'medium' }; }
     const pg = cells.map((c) => /^page (\d+) ?\/ ?(\d+)$/.exec(c.norm)).find(Boolean);
@@ -251,10 +252,10 @@
     for (const { row, mapped } of tTable.rows) {
       const get = (k) => (mapped[k] || []).map((c) => c.text).join(' ').trim();
       const amtText = get('amount'); const amount = parseAmount(amtText);
-      const r = { date: get('date'), carrier: get('carrier'), ticketNumber: get('ticket'), passenger: get('passenger'), destination: get('destination'), amountText: amtText, amount, kind: amount !== null && amount < 0 ? 'refund' : 'ticket', notes: [] };
+      const r = { date: get('date'), dateKind: 'unspecified', carrier: get('carrier'), ticketNumber: get('ticket'), passenger: get('passenger'), destination: get('destination'), amountText: amtText, amount, kind: amount !== null && amount < 0 ? 'refund' : 'ticket', notes: [] };
       if (amount === null) { T.confidence = 'low'; warn('review', `Montant illisible sur une ligne billet (« ${amtText || 'vide'} »).`); }
       if (!parseDate(r.date)) { r.notes.push('date illisible'); if (T.confidence === 'high') T.confidence = 'medium'; warn('warning', `Date illisible sur la ligne ${r.ticketNumber || '?'} (« ${r.date} »).`); }
-      else if (invDate && parseDate(r.date).key > invDate.key) { r.notes.push('datée après la facture'); warn('warning', `La ligne ${r.ticketNumber} est datée du ${r.date}, après la date de la facture (${A.document.invoiceDate}).`); }
+      else if (invDate && parseDate(r.date).key > invDate.key) { r.notes.push('datée après la facture'); warn('warning', `La ligne ${r.ticketNumber} est datée du ${r.date}, après la date de la facture (${A.document.invoiceDate}). Type de date non précisé par la facture (émission ou voyage) : à vérifier, ce n’est pas une erreur en soi.`); }
       if (!r.ticketNumber) r.notes.push('numéro de billet absent');
       if (!r.passenger) r.notes.push('passager absent');
       T.rows.push(r); if (amount !== null) T.computedTotal += amount;
@@ -282,11 +283,11 @@
         const label = get('service'); const desc = get('operation');
         const type = (SERVICE_TYPES.find(([, re]) => re.test(norm(label))) || ['other'])[0];
         const parts = desc.split(/\s+:\s+/).map((s) => s.trim()).filter(Boolean);
-        const r = { date: get('date'), serviceLabel: label, type, description: desc, amountText: amtText, amount, traveler: null, details: {}, confidence: 'high', notes: [] };
+        const r = { date: get('date'), dateKind: 'unspecified', serviceLabel: label, type, description: desc, amountText: amtText, amount, traveler: null, details: {}, confidence: 'high', notes: [] };
         if (type === 'hotel') {
           r.traveler = parts[1] || null; r.details.hotel = parts[2] || null;
           const per = /du\s+(\d{2}\/\d{2}\/\d{4})\s+au\s+(\d{2}\/\d{2}\/\d{4})/.exec(desc); const nn = /(\d+)\s*nuit/.exec(norm(desc));
-          if (per) { r.details.checkIn = per[1]; r.details.checkOut = per[2]; }
+          if (per) { r.details.checkIn = per[1]; r.details.checkOut = per[2]; r.details.periodKind = 'service'; }
           if (nn) r.details.nights = +nn[1];
           if (per && nn) { const n = dayNumber(parseDate(per[2])) - dayNumber(parseDate(per[1])); if (n !== +nn[1]) { r.notes.push(`nuitées (${nn[1]}) ≠ période (${n})`); warn('warning', `Hôtel « ${r.details.hotel} » : ${nn[1]} nuitée(s) indiquée(s) pour une période de ${n} nuit(s).`); } }
           if (!r.traveler || !per) { r.confidence = 'medium'; r.notes.push('détail hôtel incomplet'); }
@@ -294,7 +295,7 @@
           r.traveler = parts[1] || null; r.details.carrierName = parts[2] || null; r.details.reference = parts[3] || null;
           r.notes.push('billet vendu comme produit (hors tableau des billets)');
         } else if (type === 'visa') {
-          r.traveler = parts[1] || null; r.confidence = 'medium'; r.notes.push('format visa pas encore observé sur un échantillon : détail à confirmer');
+          r.traveler = parts[1] || null; r.confidence = 'medium'; r.notes.push('format visa pas encore observé sur un échantillon : détail à confirmer'); warn('review', `Ligne visa (« ${label || desc} ») : reconnaissance de confiance moyenne, validation manuelle requise avant toute modification automatique.`);
         } else {
           r.confidence = 'low'; r.notes.push(`type de service non reconnu (« ${label} »)`); warn('review', `Service non reconnu : « ${label || desc} ». Vérifier sa nature.`);
         }
@@ -302,7 +303,7 @@
         if (amount === null) { r.confidence = 'low'; S.confidence = 'low'; S.unreadable = true; warn('review', `Montant illisible sur une ligne de service (« ${amtText || 'vide'} »).`); } else S.computedTotal += amount;
         if (amount !== null && amount < 0) { r.notes.push('montant négatif'); warn('warning', `Service avec montant négatif : ${fmtAmount(amount)}.`); }
         if (!parseDate(r.date)) { r.notes.push('date illisible'); warn('warning', `Date de service illisible (« ${r.date} »).`); }
-        else if (invDate && parseDate(r.date).key > invDate.key) { r.notes.push('datée après la facture'); warn('warning', `Service daté du ${r.date}, après la date de la facture.`); }
+        else if (invDate && parseDate(r.date).key > invDate.key) { r.notes.push('datée après la facture'); warn('warning', `Service daté du ${r.date}, après la date de la facture. Type de date non précisé (vente ou prestation) : à vérifier, ce n’est pas une erreur en soi.`); }
         S.byType[type]++; S.rows.push(r);
       }
       if (!S.rows.length) { S.confidence = 'low'; warn('review', 'Tableau des services présent mais aucune ligne lue.'); }
@@ -393,11 +394,14 @@
     if (A.status === 'unsupported') A.recommendation = { action: 'none', options: [], reason: 'Facture non prise en charge en l’état.' };
     else if (A.status === 'review') A.recommendation = { action: 'manual-review', options: [], reason: 'Vérification manuelle nécessaire avant toute modification (voir les avertissements).' };
     else {
-      const opts = []; const why = ['Édition standard du récapitulatif.'];
+      const opts = []; const why = [];
       if (A.services && A.services.rows.length) { opts.push('consolidateServices'); why.push(`Services hors billetterie présents (${A.services.rows.length} ligne(s), ${fmtAmount(A.services.computedTotal)}) : regroupement proposé ; conservation du détail en annexe (page ajoutée ou PDF séparé) à choisir.`); }
       if (A.commission.explicit) { opts.push('showCommission'); why.push('Commission explicitement indiquée : affichage séparé possible, à confirmer.'); }
       else why.push('Commission : aucune ligne explicite, option non proposée.');
-      A.recommendation = { action: 'edit', base: 'standard', options: opts, reason: why.join(' ') };
+      const legacy = !opts.length && !(A.services && A.services.rows.length);
+      if (legacy) why.unshift('Mode 1 (historique, inchangé) applicable : aucun service à regrouper.');
+      else why.unshift('Nouvelles options d’édition (Mode 1 historique non applicable : il refuse les factures avec services).');
+      A.recommendation = { action: 'edit', base: legacy ? 'mode1' : 'new-options', options: opts, reason: why.join(' ') };
     }
     return A;
   }

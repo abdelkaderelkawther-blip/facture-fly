@@ -93,7 +93,7 @@ node tests/run-all.js --private <private-folder>
 ```
 
 - Tests run only with the user's approval (see "Actions requiring the user's explicit approval").
-- The current suite has three parts: the Phase 0 Mode 1 reference checks (37), the Phase 0 interface checks (18) and the Phase 1 analysis tests (174). `run-all.js` fails unless the 55 Phase 0 tests pass.
+- The current suite has three parts: the Phase 0 Mode 1 reference checks (37), the Phase 0 interface checks (18) and the analysis tests (199 since Phase 2 batch 1). `run-all.js` fails unless the 55 Phase 0 tests pass.
 - Mode 1 regression tests are required in every phase. Later phases add their own approved tests.
 - Record every run exactly: the command, the commit and any uncommitted files, the date, passed and failed counts per suite, and each failure's name and message.
 - The Phase 0 "App files" checks require Mode 1's files to be byte-identical to the stable version. An authorised change to those files first needs an approved update of those checks (see "Awaiting").
@@ -112,10 +112,10 @@ This file wins over every skill. Between skills, the skill that owns the topic w
 - Edit plans name invoices and amounts: they are kept in the private folder, `<private>/plans/`.
 
 ## Current project state (last recorded 2026-12-15; check with Git before relying on it)
-- Development branch: `claude/wonderful-hamilton-fkdp5q`. Last recorded commit `a07d75b`, before `CLAUDE.md`, the skills and `docs/approvals.md` were committed.
+- Development branch: `claude/wonderful-hamilton-fkdp5q`. See `git log` for the current commit; `CLAUDE.md`, the skills and `docs/approvals.md` were committed in `075fbe6`.
 - `main`: `e95618e`.
-- Phase 0 (safety baseline) and Phase 1 (read-only analysis) are complete. Last confirmed full test result: **229/229** (before the skills were added).
-- **Phase 2 has not been approved.**
+- Phase 0 (safety baseline) and Phase 1 (read-only analysis) are complete. Last confirmed full test result: **254/254** (Phase 2 batch 1, 2026-12-15).
+- **Phase 2 is approved and in progress, in batches** (see `docs/approvals.md`). Mode 1's files stay unchanged.
 
 ## Awaiting the user's confirmation (NOT rules: do not implement)
 - The proposed labels for the consolidated services row and for the line that replaces "Billet" in new editing options.
