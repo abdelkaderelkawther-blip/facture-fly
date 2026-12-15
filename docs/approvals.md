@@ -57,3 +57,12 @@ Each date says what it is. A date is a verified approval date only when it says 
 - **Approved files:** `analyzer.js`, `editplan.js`, `app.js`, `app.html`, `i18n.js`, `tests/analysis.test.js`, `tests/editplan.test.js`, `tests/dashboard-smoke.js`, `tests/lib/synthetic.js`, `CLAUDE.md`, this file.
 - **Excluded:** anything about commission (decision D postponed); PDF writing (batch 3); `engine.js`, `index.html` and the bundled libraries; pushing.
 - **Status:** applied, full suite 357/357 (55/55 Phase 0); committed, not pushed.
+
+## 2026-12-15: Phase 2, manual-editing design and batch 3a
+- **Date:** verified approval date (the user's approval in the conversation).
+- **Decisions recorded:** `CLAUDE.md` rules 17 (updated: manual handling inside the application, automatic processing still blocked) and 18 to 24 (manual editing always available; deviations; approval before final output in the dashboard only; change record in memory with JSON export; smallest currency unit; amount in words typed by the user; Arabic text not modified until verified). `index.html` keeps its download behaviour and Phase 0 checks.
+- **Approved in principle:** a read-only PDF verification tool for batch 3c, independent from the writer; its criteria and thresholds are presented for review before batch 3c.
+- **Approved files (batch 3a):** new `changes.js` and `tests/changes.test.js`; `tests/run-all.js`; `tests/README.md`; `CLAUDE.md`; this file.
+- **Permitted changes (batch 3a):** the change model, its two-level checks, approval states and change record, and the parser for typed amounts. No PDF writing.
+- **Excluded:** batches 3b and 3c; commission; `engine.js`, `index.html`, the bundled libraries and production; pushing (including `77ffcc2`).
+- **Status:** batch 3a applied, full suite 453/453 (55/55 Phase 0); committed, not pushed.

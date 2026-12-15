@@ -47,7 +47,14 @@ These rules were confirmed by the user. Only the user can change them.
 14. Keep Mode 1 exactly as it is, as a separate legacy option. For all new editing options, avoid inaccurate labels, and keep the original "Frais de chèque" label and amount until its accounting nature is confirmed.
 15. Never assume a VAT rate or a tax treatment without the user's explicit confirmation.
 16. Visa lines are recognised with medium confidence at most, and require the user's manual validation before any automatic change, until a real visa sample has been validated.
-17. **Airline tickets listed under "Produits"** (tickets issued outside the usual ticket table, for any airline) are flagged with the warning "Ticket nécessitant un traitement manuel", and the invoice requires manual review, not ready. Such a line is never moved, merged or reclassified automatically, and its handling is left entirely to the user, outside the automatic editing process.
+17. **Airline tickets listed under "Produits"** (tickets issued outside the usual ticket table, for any airline) are flagged with the warning "Ticket nécessitant un traitement manuel", and the invoice requires manual review, not ready. Such a line is never moved, merged or reclassified automatically: automatic processing of the invoice stays blocked. The user may handle it manually inside the application (rule 18).
+18. **Manual editing is always available.** Automatic editing is offered only when the rules are clear; every applicable operation can also be done manually, starting from the original PDF (never from Mode 1's output). A block stops the automatic proposal only, never the user's manual handling, and the application explains why manual handling is needed.
+19. **Manual changes and deviations.** Manual changes are limited to recognised elements (labels, amounts, rows, tables and identified text fields); free editing anywhere on the page is not offered yet. A manual change may override a business or financial check only after the user's explicit confirmation with a recorded reason, and it stays marked as a user-approved deviation, never as a verified result. Safety and PDF-integrity checks can never be overridden.
+20. **Approval before final output (new dashboard).** In the dashboard, every invoice goes Draft → Preview → Approved → Final, and no final invoice can be downloaded or printed before the user's explicit approval, Mode 1 included. This never changes Mode 1's output. The legacy `index.html` keeps its current behaviour.
+21. **Change record.** Every proposed or manual change is recorded locally: element, original value, new value, source (application or user), reason, approval status and time. The record stays in memory while the page is open and is exported only by the user ("Download record", JSON); invoice and customer data are never persisted in browser storage and never transmitted.
+22. **Amounts** use the currency's smallest unit (centimes for DZD): never assume whole dinars, never round. A typed amount whose format is ambiguous is refused, not guessed.
+23. **Amount in words.** When the user changes the total manually, the user types the amount in words; the application checks it against the total and flags any mismatch. It never generates or guesses the wording.
+24. **Arabic text in PDFs.** Arabic text is never modified, and no fallback font is used for it, until Arabic shaping, direction and rendering have been tested and verified: such an operation is flagged for manual review.
 
 General principles:
 - Never guess. Any ambiguous structure or amount means manual review. In a financial audit, an ambiguous amount is "Uncertain", and the checks that need it are INCOMPLETE.
@@ -83,6 +90,7 @@ General principles:
 | `analyzer.js` | Phase 1 read-only invoice analyser (never writes a PDF) |
 | `app.html`, `app.js`, `i18n.js` | Phase 2 dashboard (separate from the legacy `index.html`): per-invoice analysis, options, plan validation, comparison, downloads; FR / EN / AR interface. Mode 1 runs through the unchanged `engine.js` |
 | `editplan.js` | Phase 2 read-only edit plan per invoice: what may change, what is preserved, the financial checks (never writes a PDF) |
+| `changes.js` | Phase 2 (batch 3a) read-only change model: recognised elements, proposed and manual changes, safety refusals, business findings and user-approved deviations, approval states, the local change record (never writes a PDF) |
 | `tests/` | Test bench (see `tests/README.md`) |
 | `tools/analyze-report.js` | Analysis sheets, written outside the repository only |
 | `.claude/skills/` | Project skills (see "Project skills") |
@@ -96,7 +104,7 @@ node tests/run-all.js --private <private-folder>
 ```
 
 - Tests run only with the user's approval (see "Actions requiring the user's explicit approval").
-- The current suite has three parts: the Phase 0 Mode 1 reference checks (37), the Phase 0 interface checks (18) and the analysis tests (213), the Phase 2 edit plan tests (52) and the Phase 2 dashboard tests (37). `run-all.js` fails unless the 55 Phase 0 tests pass.
+- The current suite has three parts: the Phase 0 Mode 1 reference checks (37), the Phase 0 interface checks (18) and the analysis tests (213), the Phase 2 edit plan tests (52), the Phase 2 change model tests (96) and the Phase 2 dashboard tests (37). `run-all.js` fails unless the 55 Phase 0 tests pass.
 - Mode 1 regression tests are required in every phase. Later phases add their own approved tests.
 - Record every run exactly: the command, the commit and any uncommitted files, the date, passed and failed counts per suite, and each failure's name and message.
 - The Phase 0 "App files" checks require Mode 1's files to be byte-identical to the stable version. An authorised change to those files first needs an approved update of those checks (see "Awaiting").
@@ -117,16 +125,17 @@ This file wins over every skill. Between skills, the skill that owns the topic w
 ## Current project state (last recorded 2026-12-15; check with Git before relying on it)
 - Development branch: `claude/wonderful-hamilton-fkdp5q`. See `git log` for the current commit; `CLAUDE.md`, the skills and `docs/approvals.md` were committed in `075fbe6`.
 - `main`: `e95618e`.
-- Phase 0 (safety baseline) and Phase 1 (read-only analysis) are complete. Last confirmed full test result: **357/357** (Phase 2, decision C, 2026-12-15).
+- Phase 0 (safety baseline) and Phase 1 (read-only analysis) are complete. Last confirmed full test result: **453/453** (Phase 2 batch 3a, 2026-12-15).
 - **Phase 2 is approved and in progress, in batches** (see `docs/approvals.md`). Mode 1's files stay unchanged.
 
 ## Awaiting the user's confirmation (NOT rules: do not implement)
-- The proposed labels for the consolidated services row and for the line that replaces "Billet" in new editing options.
+- The proposed labels for the consolidated services row and for the line that replaces "Billet" in new editing options (needed for automatic proposals only; in manual mode the user types them).
 - The annex format and the layout after the service table is removed (leave the space blank, or move the summary up).
 - The accounting nature of "Frais de chèque".
 - The commission source and basis.
 - How a commission is presented, and whether ticket amounts may ever change for it (rule 2 currently forbids any change).
 - A real invoice with a visa line, to validate visa recognition.
-- Whether to approve a read-only verification script for the text and visual comparisons of edited PDFs (decision for a later phase).
+- The verification criteria and thresholds of the read-only PDF verification tool (approved in principle for batch 3c; it never modifies a PDF and is independent from the writer): to be presented before batch 3c.
+- Commission (decision D): postponed; nothing is recorded or implemented.
 - An update of the Phase 0 "App files" checks, before any authorised change to Mode 1's files.
 - The review of the remaining Phase 1 analysis sheets.

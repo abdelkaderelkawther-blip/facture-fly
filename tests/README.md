@@ -133,3 +133,24 @@ the Phase 0 reference (`mode1.golden.json`). A screenshot goes to `<private>/rep
 ```bash
 node tests/dashboard-smoke.js --private /path/to/private
 ```
+
+# Phase 2: change model tests (batch 3a)
+
+`changes.js` holds, for one invoice, the list of changes to apply to the original: proposals from a ready
+edit plan and changes typed by the user. It never reads or writes a PDF and stores nothing.
+`tests/changes.test.js` checks, on invented invoices and (with `--private`) on the originals:
+- typed amounts in centimes, following the invoice's own number format; ambiguous input is refused;
+- the recognised elements (ticket rows, amounts, passengers, destinations, services, summary, amount in words);
+- proposals only from a ready plan, never for Mode 1 or a blocked invoice, each accepted or rejected by the user;
+- manual editing stays available on an invoice whose automatic processing is blocked;
+- safety refusals that can never be overridden (unknown element, wrong operation, invalid value, Arabic text,
+  conflicting changes, change inside a removed row, unreadable invoice);
+- business and financial findings that a user change may override only with a reason, kept as
+  user-approved deviations, and invalidated when the values change;
+- the amount in words typed by the user and checked, never generated;
+- the Draft → Preview → Approved → Final states, back to Draft after any change;
+- the exported record (element, original, new value, source, reason, status, time, deviations).
+
+```bash
+node tests/changes.test.js --private /path/to/private
+```
