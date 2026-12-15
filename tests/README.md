@@ -118,3 +118,18 @@ the originals, that:
 ```bash
 node tests/editplan.test.js --private /path/to/private
 ```
+
+# Phase 2: dashboard test
+
+`tests/dashboard-smoke.js` opens the real `app.html` in Chromium (Playwright). With invented invoices it
+checks that each invoice is analysed on its own and keeps its own option, that the counters and badges
+follow the edit plans, that a "Total H.T" label is refused, that the commission option stays pending,
+that the interface follows the invoice language while a manual FR / EN / AR choice wins (Arabic is
+right-to-left), that the invoice content is not translated, the mobile layout, and that there is no page
+error or Content-Security-Policy violation. With `--private`, every original is imported at once and
+Mode 1 is applied where its plan is ready: the single download and the ZIP must be byte-identical to
+the Phase 0 reference (`mode1.golden.json`). A screenshot goes to `<private>/reports/`.
+
+```bash
+node tests/dashboard-smoke.js --private /path/to/private
+```

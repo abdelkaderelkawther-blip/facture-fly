@@ -15,6 +15,7 @@ const suites = [
   { name: 'Phase 0: interface smoke test', file: 'ui-smoke.js', args: [], phase0: true },
   { name: 'Phase 1: read-only analysis', file: 'analysis.test.js', args: [] },
   { name: 'Phase 2: edit plan (read-only)', file: 'editplan.test.js', args: [] },
+  { name: 'Phase 2: dashboard (app.html)', file: 'dashboard-smoke.js', args: [] },
 ];
 let total = 0, passed = 0, p0total = 0, p0passed = 0, bad = false;
 for (const s of suites) {
