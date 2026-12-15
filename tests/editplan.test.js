@@ -26,6 +26,7 @@ const SPECS = {
   ticketsOnly: { tickets: BASE_TICKETS, totaux: '75,000.00', summary: STD_SUMMARY('75,000.00', '75,900.00'), words: 'Soixante Quinze Mille Neuf Cents Dinars', payment: 'Chèque' },
   withHotel: { tickets: BASE_TICKETS, totaux: '75,000.00', services: [hotel()], summary: STD_SUMMARY('75,000.00', '95,900.00', [['Produits :', '20,000.00']]), words: 'Quatre Vingt Quinze Mille Neuf Cents Dinars' },
   orphanRefund: { tickets: [BASE_TICKETS[0], { date: '10/11/2026', trp: 'XX', num: '000-0000000009', pax: 'MARTIN/ANNE MRS', dest: 'AAA-CCC', amount: '-5,000.00' }], totaux: '45,000.00', services: [hotel()], summary: STD_SUMMARY('45,000.00', '65,900.00', [['Produits :', '20,000.00']]), words: 'Soixante Cinq Mille Neuf Cents Dinars' },
+  ticketProduct: { tickets: BASE_TICKETS, totaux: '75,000.00', services: [hotel(), { date: '05/11/2026', service: 'Billet', op: 'Billet : jean dupont : Compagnie Alpha : REF-0001', amount: '12,000.00' }], summary: STD_SUMMARY('75,000.00', '107,900.00', [['Produits :', '32,000.00']]), words: 'Cent Sept Mille Neuf Cents Dinars' },
   withVisa: { tickets: BASE_TICKETS, totaux: '75,000.00', services: [{ date: '05/11/2026', service: 'Visa', op: 'Visa : jean dupont : Pays Test', amount: '15,000.00' }], summary: STD_SUMMARY('75,000.00', '90,900.00', [['Produits :', '15,000.00']]), words: 'Quatre Vingt Dix Mille Neuf Cents Dinars' },
 };
 
@@ -68,6 +69,10 @@ const SPECS = {
   add(g1, 'refund with no original on the invoice → manual validation needed, refund kept', p.status === 'decisions-needed' && p.decisionsNeeded.some((d) => /sans billet d’origine/.test(d)) && p.preserved.some((x) => x.amount === -500000), st(p));
   p = Plan.buildPlan(A.orphanRefund, NEW({ reviewValidated: true }));
   add(g1, 'same refund after the user’s validation → ready, still visible', p.status === 'ready' && p.preserved.some((x) => x.amount === -500000), st(p));
+  for (const [desc, sel] of [['consolidate services', NEW()], ['consolidate services, review validated', NEW({ reviewValidated: true })], ['Mode 1', { option: 'mode1', reviewValidated: true }]]) {
+    p = Plan.buildPlan(A.ticketProduct, sel);
+    add(g1, `ticket under « Produits » + ${desc} → blocked for manual handling, nothing merged`, p.status === 'blocked' && p.blockers.some((b) => /^Ticket nécessitant un traitement manuel/.test(b)) && !p.consolidatedServices && !p.changes.some((c) => /services/.test(c.what)), st(p));
+  }
   p = Plan.buildPlan(A.withVisa, NEW());
   add(g1, 'visa line without manual validation → blocked', p.status === 'blocked' && p.blockers.some((b) => /visa|manuelle/i.test(b)), st(p));
   p = Plan.buildPlan(A.withVisa, NEW({ reviewValidated: true }));
@@ -88,10 +93,15 @@ const SPECS = {
         add(g, 'no services → Mode 1 plan ready', p.status === 'ready' && p.engine === 'mode1', st(p));
       } else {
         p = Plan.buildPlan(a, NEW());
+        if (x.services.ticketProduct) {
+          add(g, 'ticket under « Produits » → blocked for manual handling, nothing merged (decision C)', p.status === 'blocked' && p.blockers.some((b) => /^Ticket nécessitant un traitement manuel/.test(b)) && !p.consolidatedServices, st(p));
+          add(g, 'Mode 1 refused for this invoice', Plan.buildPlan(a, { option: 'mode1' }).status === 'blocked');
+          continue;
+        }
         add(g, 'consolidated services = service sum read by hand', p.consolidatedServices && p.consolidatedServices.amount === x.serviceSum);
         add(g, 'all plan checks pass', p.checks.length > 0 && p.checks.every((c) => c.status === 'pass'), JSON.stringify(p.checks.filter((c) => c.status !== 'pass')));
         add(g, 'ticket rows preserved', p.preserved.filter((y) => y.zone === 'tickets').length === x.ticketRows);
-        add(g, `status = ${x.services.ticketProduct ? 'decisions-needed (ticket sold as a product)' : 'ready'}`, p.status === (x.services.ticketProduct ? 'decisions-needed' : 'ready'), st(p));
+        add(g, 'status = ready', p.status === 'ready', st(p));
         add(g, 'Mode 1 refused for this invoice', Plan.buildPlan(a, { option: 'mode1' }).status === 'blocked');
       }
     }

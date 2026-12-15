@@ -44,6 +44,7 @@ const SYN = {
   'test-hotel.pdf': { tickets: BASE_TICKETS, totaux: '75,000.00', services: [hotel], summary: STD_SUMMARY('75,000.00', '95,900.00', [['Produits :', '20,000.00']]), words: 'Quatre Vingt Quinze Mille Neuf Cents Dinars' },
   'test-visa.pdf': { tickets: BASE_TICKETS, totaux: '75,000.00', services: [{ date: '05/11/2026', service: 'Visa', op: 'Visa : jean dupont : Pays Test', amount: '15,000.00' }], summary: STD_SUMMARY('75,000.00', '90,900.00', [['Produits :', '15,000.00']]), words: 'Quatre Vingt Dix Mille Neuf Cents Dinars' },
   'test-english.pdf': CASES.find((c) => c.id === 'english-layout').spec,
+  'test-ticket-produits.pdf': CASES.find((c) => c.id === 'ticket-under-produits').spec,
 };
 
 (async () => {
@@ -69,13 +70,18 @@ const SYN = {
     await page.waitForFunction((n) => window.__fly.items.length === n && window.__fly.items.every((i) => i.status !== 'analyzing'), files.length, { timeout: 60000 });
     const items = await page.evaluate(() => window.__fly.items.map((i) => ({ name: i.name, status: i.status, option: i.sel && i.sel.option, plan: i.plan && i.plan.status })));
     const by = Object.fromEntries(items.map((i) => [i.name, i]));
-    add(g, 'each invoice analysed independently (4 invoices)', items.length === 4, JSON.stringify(items));
+    add(g, 'each invoice analysed independently (5 invoices)', items.length === 5, JSON.stringify(items));
     add(g, 'tickets-only invoice: ready, Mode 1 suggested', by['test-tickets.pdf'].status === 'ok' && by['test-tickets.pdf'].option === 'mode1', JSON.stringify(by['test-tickets.pdf']));
     add(g, 'hotel invoice: new options suggested, decisions needed (labels, layout, annex not assumed)', by['test-hotel.pdf'].option === 'new' && by['test-hotel.pdf'].plan === 'decisions-needed', JSON.stringify(by['test-hotel.pdf']));
     add(g, 'visa invoice: manual review, plan blocked', by['test-visa.pdf'].status === 'review' && by['test-visa.pdf'].plan === 'blocked', JSON.stringify(by['test-visa.pdf']));
     const expReady = items.filter((i) => i.status === 'ok' && i.plan === 'ready').length;
-    add(g, 'counters follow the edit plans (ready = plan ready; the rest to check)', (await page.textContent('#s-total')) === '4' && +(await page.textContent('#s-ready')) === expReady && +(await page.textContent('#s-review')) === 4 - expReady, `ready ${await page.textContent('#s-ready')}, to check ${await page.textContent('#s-review')}`);
+    add(g, 'counters follow the edit plans (ready = plan ready; the rest to check)', (await page.textContent('#s-total')) === '5' && +(await page.textContent('#s-ready')) === expReady && +(await page.textContent('#s-review')) === 5 - expReady, `ready ${await page.textContent('#s-ready')}, to check ${await page.textContent('#s-review')}`);
     add(g, 'hotel invoice badge says decisions are needed, not ready', (await page.textContent('.inv[data-id="2"] .badge')) === 'Décisions à prendre');
+    add(g, 'ticket under « Produits »: manual review, plan blocked, badge « À vérifier »', by['test-ticket-produits.pdf'].status === 'review' && by['test-ticket-produits.pdf'].plan === 'blocked' && (await page.textContent('.inv[data-id="5"] .badge')) === 'À vérifier', JSON.stringify(by['test-ticket-produits.pdf']));
+    await page.click('.inv[data-id="5"]');
+    const tp = await page.textContent('#ws-body');
+    add(g, 'its line is shown as « Ticket nécessitant un traitement manuel » and the warning is listed', (await page.textContent('tr.manual')).includes('Ticket nécessitant un traitement manuel') && tp.includes('Ticket nécessitant un traitement manuel : « Billet : jean dupont'));
+    await page.click('.inv[data-id="1"]');
     add(g, 'interface stays French while a French invoice is selected', (await page.getAttribute('html', 'lang')) === 'fr');
 
     // different options per invoice in the same batch: open the hotel invoice and refuse a "Total H.T" label

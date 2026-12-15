@@ -80,7 +80,11 @@ const failedIds = (a) => a.checks.filter((c) => c.status === 'fail').map((c) => 
       if (!fs.existsSync(p)) { add(g, 'file present', false); continue; }
       const a = await Analyzer.analyzeInvoice(fs.readFileSync(p)); const b = await Analyzer.analyzeInvoice(fs.readFileSync(p));
       add(g, 'deterministic (two runs, identical analysis)', JSON.stringify(a) === JSON.stringify(b));
-      add(g, `status = ${x.status}`, a.status === x.status, `got ${a.status}`);
+      // decision C (Phase 2): an airline ticket under "Produits" puts the invoice under manual review
+      const manualTicket = !!(x.services && x.services.ticketProduct);
+      const expStatus = manualTicket ? 'review' : x.status;
+      add(g, `status = ${expStatus}${manualTicket ? ' (ticket under « Produits », decision C)' : ''}`, a.status === expStatus, `got ${a.status}`);
+      if (manualTicket) add(g, `${x.services.ticketProduct} « Ticket nécessitant un traitement manuel » warning(s), line kept in the services table`, a.warnings.filter((w) => /^Ticket nécessitant un traitement manuel/.test(w.text)).length === x.services.ticketProduct && a.services.rows.filter((r) => r.type === 'ticketProduct' && r.manualHandling).length === x.services.ticketProduct);
       add(g, `language = ${x.language} (high confidence)`, a.language.code === x.language && a.language.confidence === 'high');
       add(g, 'layout recognised (high confidence)', a.layout.id === 'fly-standard' && a.layout.confidence === 'high');
       add(g, `invoice ${x.invoiceNumber} du ${x.invoiceDate}`, a.document.invoiceNumber === x.invoiceNumber && a.document.invoiceDate === x.invoiceDate);
@@ -103,9 +107,10 @@ const failedIds = (a) => a.checks.filter((c) => c.status === 'fail').map((c) => 
       add(g, `explicit commission: ${x.explicitCommission ? 'yes' : 'none'} (nothing deduced)`, a.commission.explicit === x.explicitCommission);
       add(g, '« Frais de chèque » nature left for confirmation', a.confirmations.some((t) => /non déterminée/.test(t)));
       add(g, `${x.linesAfterInvoiceDate} line(s) dated after the invoice flagged`, a.warnings.filter((w) => /après la (date de la )?facture/.test(w.text)).length === x.linesAfterInvoiceDate);
-      add(g, `recommendation base = ${x.services ? 'new-options' : 'mode1'} (Phase 2)`, a.recommendation.base === (x.services ? 'new-options' : 'mode1'), a.recommendation.base);
+      if (!manualTicket) add(g, `recommendation base = ${x.services ? 'new-options' : 'mode1'} (Phase 2)`, a.recommendation.base === (x.services ? 'new-options' : 'mode1'), a.recommendation.base);
       add(g, 'every line dated after the invoice is a warning, not a review item (Phase 2)', a.warnings.filter((w) => /après la (date de la )?facture/.test(w.text)).every((w) => w.level === 'warning'));
-      add(g, `recommended options = [${x.recommendedOptions.join(', ')}]`, a.recommendation.action === 'edit' && JSON.stringify(a.recommendation.options) === JSON.stringify(x.recommendedOptions), JSON.stringify(a.recommendation));
+      if (manualTicket) add(g, 'no automatic edit recommended (manual handling)', a.recommendation.action === 'manual-review', JSON.stringify(a.recommendation));
+      else add(g, `recommended options = [${x.recommendedOptions.join(', ')}]`, a.recommendation.action === 'edit' && JSON.stringify(a.recommendation.options) === JSON.stringify(x.recommendedOptions), JSON.stringify(a.recommendation));
     }
     for (const [file, x] of Object.entries(exp.references)) {
       const p = path.join(PRIV, 'references', file);

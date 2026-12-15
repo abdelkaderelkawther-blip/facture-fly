@@ -47,6 +47,7 @@ These rules were confirmed by the user. Only the user can change them.
 14. Keep Mode 1 exactly as it is, as a separate legacy option. For all new editing options, avoid inaccurate labels, and keep the original "Frais de chèque" label and amount until its accounting nature is confirmed.
 15. Never assume a VAT rate or a tax treatment without the user's explicit confirmation.
 16. Visa lines are recognised with medium confidence at most, and require the user's manual validation before any automatic change, until a real visa sample has been validated.
+17. **Airline tickets listed under "Produits"** (tickets issued outside the usual ticket table, for any airline) are flagged with the warning "Ticket nécessitant un traitement manuel", and the invoice requires manual review, not ready. Such a line is never moved, merged or reclassified automatically, and its handling is left entirely to the user, outside the automatic editing process.
 
 General principles:
 - Never guess. Any ambiguous structure or amount means manual review. In a financial audit, an ambiguous amount is "Uncertain", and the checks that need it are INCOMPLETE.
@@ -95,7 +96,7 @@ node tests/run-all.js --private <private-folder>
 ```
 
 - Tests run only with the user's approval (see "Actions requiring the user's explicit approval").
-- The current suite has three parts: the Phase 0 Mode 1 reference checks (37), the Phase 0 interface checks (18) and the analysis tests (199), the Phase 2 edit plan tests (52) and the Phase 2 dashboard tests (35). `run-all.js` fails unless the 55 Phase 0 tests pass.
+- The current suite has three parts: the Phase 0 Mode 1 reference checks (37), the Phase 0 interface checks (18) and the analysis tests (213), the Phase 2 edit plan tests (52) and the Phase 2 dashboard tests (37). `run-all.js` fails unless the 55 Phase 0 tests pass.
 - Mode 1 regression tests are required in every phase. Later phases add their own approved tests.
 - Record every run exactly: the command, the commit and any uncommitted files, the date, passed and failed counts per suite, and each failure's name and message.
 - The Phase 0 "App files" checks require Mode 1's files to be byte-identical to the stable version. An authorised change to those files first needs an approved update of those checks (see "Awaiting").
@@ -116,7 +117,7 @@ This file wins over every skill. Between skills, the skill that owns the topic w
 ## Current project state (last recorded 2026-12-15; check with Git before relying on it)
 - Development branch: `claude/wonderful-hamilton-fkdp5q`. See `git log` for the current commit; `CLAUDE.md`, the skills and `docs/approvals.md` were committed in `075fbe6`.
 - `main`: `e95618e`.
-- Phase 0 (safety baseline) and Phase 1 (read-only analysis) are complete. Last confirmed full test result: **341/341** (Phase 2 batch 4, 2026-12-15).
+- Phase 0 (safety baseline) and Phase 1 (read-only analysis) are complete. Last confirmed full test result: **357/357** (Phase 2, decision C, 2026-12-15).
 - **Phase 2 is approved and in progress, in batches** (see `docs/approvals.md`). Mode 1's files stay unchanged.
 
 ## Awaiting the user's confirmation (NOT rules: do not implement)

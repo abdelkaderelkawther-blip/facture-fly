@@ -17,7 +17,7 @@
   else root.FlyEditPlan = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  const VERSION = '0.1.0';
+  const VERSION = '0.2.0';
   const FORBIDDEN_LABEL = /total\s*h\.?\s*t\.?|hors\s*taxes?|\btva\b/i;
   const fmt = (c) => { if (c === null || c === undefined) return '—'; const n = c < 0; const a = Math.abs(c); return (n ? '-' : '') + Math.floor(a / 100).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '.' + String(a % 100).padStart(2, '0'); };
 
@@ -44,6 +44,9 @@
     if (sel.option !== 'mode1' && sel.option !== 'new') { block('Choisir une option : Mode 1 (historique) ou nouvelles options.'); return done(P); }
 
     const T = A.tickets, S = A.services, SUM = A.summary && A.summary.rows;
+    // decision C: an airline ticket under "Produits" leaves the whole invoice to the user's manual handling,
+    // whatever the option; the line is never moved, merged or reclassified
+    if (S && S.rows.some((r) => r.type === 'ticketProduct')) block('Ticket nécessitant un traitement manuel : un billet figure sous « Produits ». Facture laissée au traitement manuel, hors édition automatique.');
     const sr = (k) => (SUM && SUM[k] ? SUM[k].amount : null);
 
     // ---- legacy Mode 1: fixed change list, applied by the unchanged engine ----
@@ -79,7 +82,6 @@
       else {
         if (S.computedTotal === null) block('Un montant de service est illisible : regroupement impossible.');
         if (S.rows.some((r) => r.type === 'visa') && !sel.reviewValidated) block('Ligne visa : validation manuelle requise avant toute modification.');
-        if (S.rows.some((r) => r.type === 'ticketProduct')) decide('Un billet vendu comme produit figure dans le tableau des services : le regrouper avec les services, ou non ? (non décidé)');
         const lab = (sel.labels && sel.labels.services || '').trim(); const labT = (sel.labels && sel.labels.tickets || '').trim();
         if (!lab) decide('Libellé de la ligne de services regroupés : à choisir (aucun libellé n’est supposé).');
         if (!labT) decide('Libellé de la ligne qui remplace « Billet » : à choisir (aucun libellé n’est supposé).');
@@ -88,6 +90,7 @@
         if (!sel.annex) decide('Annexe du détail des services : aucune, page ajoutée, ou PDF séparé ?');
         else if (sel.annex !== 'none') P.warnings.push('Format de l’annexe pas encore approuvé : le contrôle qualité restera INCOMPLETE pour l’annexe.');
 
+        if (S.rows.some((r) => r.type === 'ticketProduct')) return done(P); // nothing is merged or planned for that line
         const produits = sr('produits');
         check('services-sum', 'Somme des lignes de services = « Produits » imprimé', S.computedTotal !== null && S.computedTotal === produits, `${S.rows.length} ligne(s) : ${fmt(S.computedTotal)} vs ${fmt(produits)}`);
         P.changes.push({ zone: 'services-table', what: 'tableau du détail des services retiré de la page principale', detail: sel.annex === 'page' ? 'détail conservé en page annexe' : sel.annex === 'separate' ? 'détail conservé dans un PDF séparé' : 'détail non conservé' });

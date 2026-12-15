@@ -217,7 +217,7 @@ function viewAnalysis(ws, it) {
       h('p', { class: 'small', text: `${t('computed')} : ${fmt(T.computedTotal)} · ${t('printed')} : ${fmt(T.printedTotal)}` })));
   }
   if (A.services) {
-    ws.append(section(t('services'), table([t('colDate'), t('colType'), t('colDetail'), t('colAmount')], A.services.rows.map((r) => ({ num: true, cells: [r.date, r.type, r.description, r.amountText] }))),
+    ws.append(section(t('services'), table([t('colDate'), t('colType'), t('colDetail'), t('colAmount')], A.services.rows.map((r) => ({ num: true, cls: r.manualHandling ? 'manual' : null, cells: [r.date, r.manualHandling ? `⚠ ${t('ticketManual')}` : r.type, r.description, r.amountText] }))),
       h('p', { class: 'small', text: `${t('computed')} : ${fmt(A.services.computedTotal)}` })));
   }
   if (A.summary) ws.append(section(t('summary'), table([t('colLabel'), t('colAmount')], Object.values(A.summary.rows).map((r) => ({ num: true, cells: [r.label, r.amountText || '—'] }))),

@@ -17,7 +17,7 @@
   else root.FlyAnalyzer = factory;
 })(typeof self !== 'undefined' ? self : this, function (PDFLib, Engine) {
   'use strict';
-  const VERSION = '0.2.0';
+  const VERSION = '0.3.0';
   const { PDFDocument } = PDFLib;
 
   // ---------- text helpers ----------
@@ -293,7 +293,9 @@
           if (!r.traveler || !per) { r.confidence = 'medium'; r.notes.push('détail hôtel incomplet'); }
         } else if (type === 'ticketProduct') {
           r.traveler = parts[1] || null; r.details.carrierName = parts[2] || null; r.details.reference = parts[3] || null;
-          r.notes.push('billet vendu comme produit (hors tableau des billets)');
+          r.notes.push('billet vendu comme produit (hors tableau des billets)'); r.manualHandling = true;
+          // decision C: flagged for the user's manual handling, never moved, merged or reclassified, for any airline
+          warn('review', `Ticket nécessitant un traitement manuel : « ${desc || label} » figure sous « Produits » (billet émis hors du tableau des billets). Il n’est ni déplacé, ni regroupé, ni reclassé automatiquement.`);
         } else if (type === 'visa') {
           r.traveler = parts[1] || null; r.confidence = 'medium'; r.notes.push('format visa pas encore observé sur un échantillon : détail à confirmer'); warn('review', `Ligne visa (« ${label || desc} ») : reconnaissance de confiance moyenne, validation manuelle requise avant toute modification automatique.`);
         } else {
